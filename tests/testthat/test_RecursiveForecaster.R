@@ -289,6 +289,7 @@ test_that("RecursiveForecaster propagates quantiles to every learner in an ensem
   quantiles = map(graph_quantile_learners(learner$graph_model), "quantiles")
   expect_true(every(quantiles, function(x) identical(x, c(0.25, 0.5, 0.75))))
 
+  learner$train(task, 1:141)
   pred = learner$predict(task, 142:144)
   expect_class(pred, "PredictionFcst")
   expect_numeric(pred$response, any.missing = FALSE)

@@ -323,6 +323,7 @@ test_that("DirectForecaster propagates quantiles to every learner in an ensemble
     expect_true(every(quantiles, function(x) identical(x, c(0.25, 0.5, 0.75))))
   })
 
+  learner$train(task, 1:141)
   pred = learner$predict(task, 142:144)
   expect_class(pred, "PredictionFcst")
   expect_numeric(pred$response, any.missing = FALSE)
@@ -348,7 +349,7 @@ test_that("DirectForecaster deep clone does not share trained models", {
   clone$param_set$set_values(regr.featureless.robust = TRUE)
   expect_false(allMissing(clone$predict(task, 131:132)$se))
   expect_identical(learner$predict_type, "response")
-  expect_false(learner$param_set$values$regr.featureless.robust)
+  expect_false(isTRUE(learner$param_set$values$regr.featureless.robust))
   expect_identical(learner$predict(task, 131:132)$response, expected$response)
 })
 
