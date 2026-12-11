@@ -182,6 +182,13 @@ test_that("DirectForecaster predict_type set after training applies to every hor
   expect_false(allMissing(pred$se))
 })
 
+test_that("DirectForecaster rejects an unsupported predict type with a config error", {
+  flrn = DirectForecaster$new(lrn("regr.rpart"), lags = 1:3, horizons = 2L)
+  expect_error({
+    flrn$predict_type = "prob"
+  }, "predict type 'prob'", class = "Mlr3ErrorConfig")
+})
+
 test_that("DirectForecaster errors on fcst.targetdiff inside the graph", {
   graph = ppl("targettrafo", graph = lrn("regr.rpart"), trafo_pipeop = po("fcst.targetdiff", lag = 1L))
   expect_snapshot(DirectForecaster$new(graph, lags = 1:3, horizons = 3), error = TRUE)
@@ -482,7 +489,7 @@ test_that("DirectForecaster native_model errors while marshaled", {
 
   learner$marshal()
   expect_true(learner$marshaled)
-  expect_error(learner$native_model, "unmarshal")
+  expect_error(learner$native_model, "unmarshal", class = "Mlr3ErrorConfig")
   expect_error(learner$importance(), "unmarshal")
   expect_error(learner$selected_features(), "unmarshal")
   expect_error(learner$oob_error(), "unmarshal")

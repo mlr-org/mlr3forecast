@@ -10,7 +10,7 @@ assert_seen_keys = function(seen, dt, key_cols) {
 
 assert_unmarshaled = function(learner) {
   if (isTRUE(learner$marshaled)) {
-    error_input("Model is marshaled, call $unmarshal() first.")
+    error_config("Model is marshaled, call $unmarshal() first.")
   }
 }
 

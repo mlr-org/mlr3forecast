@@ -474,7 +474,7 @@ test_that("RecursiveForecaster native_model errors while marshaled", {
 
   learner$marshal()
   expect_true(learner$marshaled)
-  expect_error(learner$native_model, "unmarshal")
+  expect_error(learner$native_model, "unmarshal", class = "Mlr3ErrorConfig")
   expect_error(learner$importance(), "unmarshal")
   expect_error(learner$selected_features(), "unmarshal")
   expect_error(learner$oob_error(), "unmarshal")
