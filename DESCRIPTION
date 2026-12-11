@@ -42,7 +42,7 @@ Suggests:
     fabletools (>= 0.3.0),
     feasts,
     forecTheta (>= 3.0),
-    forecast (>= 9.0.2),
+    forecast (>= 9.1.0),
     ggplot2 (>= 3.4.0),
     greybox (>= 0.5.0),
     mlr3tuning (>= 1.7.0),
@@ -70,7 +70,7 @@ Suggests:
     zoo
 Config/roxygen2/markdown: TRUE
 Config/roxygen2/r6: TRUE
-Config/roxygen2/version: 8.1.1
+Config/roxygen2/version: 8.1.2
 Config/testthat/edition: 3
 Config/testthat/parallel: true
 Encoding: UTF-8

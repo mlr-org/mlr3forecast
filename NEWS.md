@@ -24,6 +24,7 @@
 * feat: `download_monash_dataset()` downloads Monash Forecasting Repository datasets by dataset ID from pinned Zenodo records and sets the `"horizon"` attribute from the Monash benchmark horizons for datasets whose tsf file lacks a `@horizon` line.
 * feat: `download_monash_dataset()` and `tsk("monash")` cache downloaded files if the new option `mlr3forecast.cache` is set to `TRUE` or a directory.
 * feat: `fcst.auto_adam` gained the `constant`, `loss`, and `lambda` parameters, which are passed on to `smooth::auto.adam()`.
+* feat: `fcst.croston` gained the `opt_alpha`, `opt_crit`, and `init` parameters, and `alpha` accepts separate values for demand and intervals. This requires `forecast` 9.1.0.
 * feat: New learners `fcst.dotm`, `fcst.dstm`, `fcst.otm`, `fcst.stheta`, and `fcst.stm` wrap the theta methods from `forecTheta`.
 * feat: `fcst.elm` and `fcst.mlp` now use numeric, integer, and logical task features as exogenous regressors and gained the `xreg.lags` and `xreg.keep` parameters.
 * feat: `fcst.es` and `fcst.msarima` gained the `LASSO` and `RIDGE` losses together with their penalty weight `lambda`.
@@ -34,6 +35,7 @@
 * feat: `fcst.nnetar` gained the `decay`, `maxit`, `rang`, `skip`, `MaxNWts`, `abstol`, and `reltol` parameters, which are passed on to `nnet::nnet()`.
 * feat: New learner `fcst.pts` wraps `muse::pts()` for Power / Trend / Seasonal (PTS) structural state-space models with response and quantile prediction and exogenous regressors.
 * feat: New learner `fcst.snaive` provides the seasonal naive forecast with the seasonal period taken from the `period` hyperparameter, which defaults to the period implied by the task's `freq`.
+* feat: `fcst.theta` gained the `type` parameter to choose between multiplicative and additive seasonal decomposition.
 * feat: New learner `fcst.tsb` wraps `tsintermittent::tsb()`, the Teunter-Syntetos-Babai method for intermittent demand, whose forecast decays towards zero for items that stop selling.
 * feat: `list_monash_datasets()` lists the Monash Forecasting Repository datasets available to `download_monash_dataset()` and `tsk("monash")`, including their download sizes.
 * feat: `po("fcst.lags")` and `po("fcst.rolling")` gained a `$shift(k)` method, which moves their features `k` steps further into the past, and a read-only `$lookback` field, the number of past observations their features need.

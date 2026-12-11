@@ -27,7 +27,8 @@ LearnerFcstTheta = R6Class(
     initialize = function() {
       param_set = ps(
         lambda = p_uty(default = NULL, tags = "train"),
-        biasadj = p_lgl(default = FALSE, tags = c("train", "predict"))
+        biasadj = p_lgl(default = FALSE, tags = c("train", "predict")),
+        type = p_fct(c("multiplicative", "additive"), default = "multiplicative", tags = "train")
       )
 
       super$initialize(

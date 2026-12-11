@@ -26,8 +26,23 @@ LearnerFcstCroston = R6Class(
     #' Creates a new instance of this [R6][R6::R6Class] class.
     initialize = function() {
       param_set = ps(
-        alpha = p_dbl(0, 1, default = 0.1, tags = "train"),
-        type = p_fct(c("croston", "sba", "sbj"), default = "croston", tags = "train")
+        alpha = p_uty(
+          default = 0.1,
+          tags = "train",
+          custom_check = crate(function(x) {
+            check_numeric(x, lower = 0, upper = 1, min.len = 1L, max.len = 2L, any.missing = FALSE)
+          })
+        ),
+        type = p_fct(c("croston", "sba", "sbj"), default = "croston", tags = "train"),
+        opt_alpha = p_lgl(default = FALSE, tags = "train"),
+        opt_crit = p_fct(c("mse", "mae"), default = "mse", tags = "train", depends = quote(opt_alpha == TRUE)),
+        init = p_uty(
+          default = "naive",
+          tags = "train",
+          custom_check = crate(function(x) {
+            check_choice(x, c("naive", "mean")) %check||% check_numeric(x, len = 2L, any.missing = FALSE)
+          })
+        )
       )
 
       super$initialize(

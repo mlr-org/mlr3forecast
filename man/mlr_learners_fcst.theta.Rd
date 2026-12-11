@@ -41,6 +41,7 @@ lrn("fcst.theta")
    Id \tab Type \tab Default \tab Levels \cr
    lambda \tab untyped \tab NULL \tab  \cr
    biasadj \tab logical \tab FALSE \tab TRUE, FALSE \cr
+   type \tab character \tab multiplicative \tab multiplicative, additive \cr
    period \tab untyped \tab NULL \tab  \cr
 }
 }
