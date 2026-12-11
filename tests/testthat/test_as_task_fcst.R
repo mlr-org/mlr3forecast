@@ -109,6 +109,14 @@ test_that("as_task_fcst rejects unused arguments for TaskFcst", {
   expect_error(as_task_fcst(tsk("airpassengers"), typo = TRUE), "unused: typo")
 })
 
+test_that("as_task_fcst deep clones a TaskFcst", {
+  task = tsk("airpassengers")
+  task$internal_valid_task = 133:144
+  clone = as_task_fcst(task, clone = TRUE)
+  clone$internal_valid_task$filter(133:134)
+  expect_identical(task$internal_valid_task$nrow, 12L)
+})
+
 test_that("as_task_fcst coerces whole-number tsf attributes to integer keys", {
   file = system.file("extdata", "m3_yearly_dataset.tsf", package = "mlr3forecast")
   dt = read_tsf(file)

@@ -65,8 +65,9 @@ as_tasks_fcst.list = function(x, ...) {
 #' @rdname as_task_fcst
 #' @export
 as_task_fcst.TaskFcst = function(x, clone = FALSE, ...) {
+  assert_flag(clone)
   assert_empty_ellipsis(...)
-  if (clone) x$clone() else x
+  if (clone) x$clone(deep = TRUE) else x
 }
 
 #' @rdname as_task_fcst
