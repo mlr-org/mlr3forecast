@@ -17,7 +17,8 @@ test_that("PipeOpFcstCatch22 catch24 adds mean and sd", {
   out = po("fcst.catch22", catch24 = TRUE)$train(list(task))[[1L]]
   new_feats = setdiff(out$feature_names, task$feature_names)
   expect_length(new_feats, 24L)
-  expect_subset(c("passengers_catch22_DN_Mean", "passengers_catch22_DN_Spread_Std"), new_feats)
+  # Rcatch22 1.0.0 renamed DN_Mean and DN_Spread_Std to DN_mean and DN_Spread_std
+  expect_subset(c("passengers_catch22_dn_mean", "passengers_catch22_dn_spread_std"), tolower(new_feats))
 })
 
 test_that("PipeOpFcstCatch22 broadcasts per-key for keyed tasks", {
@@ -42,7 +43,7 @@ test_that("PipeOpFcstCatch22 predict reuses cached features", {
 
   po$train(list(task))
   out = po$predict(list(task))[[1L]]
-  expect_subset("passengers_catch22_CO_f1ecac", out$feature_names)
+  expect_subset("passengers_catch22_CO_trev_1_num", out$feature_names)
   expect_identical(out$nrow, task$nrow)
 })
 
