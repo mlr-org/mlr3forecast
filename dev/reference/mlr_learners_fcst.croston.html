@@ -6,8 +6,12 @@
     }
   };
 </script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Roboto-0.5.0/font.css" rel="stylesheet"><link href="../deps/JetBrains_Mono-0.5.0/font.css" rel="stylesheet"><link href="../deps/Roboto_Slab-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Croston Forecast Learner — mlr_learners_fcst.croston"><meta name="description" content="Croston model.
-Calls forecast::croston_model() from package forecast."><meta property="og:description" content="Croston model.
-Calls forecast::croston_model() from package forecast."><meta property="og:image" content="https://mlr3forecast.mlr-org.com/logo.svg"><meta name="robots" content="noindex"></head><body>
+Calls forecast::croston_model() from package forecast.
+alpha is a single smoothing parameter or a vector of two, for the demand sizes and the intervals.
+With opt_alpha = TRUE, alpha is the starting value of the optimization."><meta property="og:description" content="Croston model.
+Calls forecast::croston_model() from package forecast.
+alpha is a single smoothing parameter or a vector of two, for the demand sizes and the intervals.
+With opt_alpha = TRUE, alpha is the starting value of the optimization."><meta property="og:image" content="https://mlr3forecast.mlr-org.com/logo.svg"><meta name="robots" content="noindex"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -52,7 +56,9 @@ Calls forecast::croston_model() from package forecast."><meta property="og:image
 
     <div class="ref-description section level2">
     <p>Croston model.
-Calls <code><a href="https://pkg.robjhyndman.com/forecast/reference/croston_model.html" class="external-link">forecast::croston_model()</a></code> from package <a href="https://CRAN.R-project.org/package=forecast" class="external-link"><span class="pkg">forecast</span></a>.</p>
+Calls <code><a href="https://pkg.robjhyndman.com/forecast/reference/croston_model.html" class="external-link">forecast::croston_model()</a></code> from package <a href="https://CRAN.R-project.org/package=forecast" class="external-link"><span class="pkg">forecast</span></a>.
+<code>alpha</code> is a single smoothing parameter or a vector of two, for the demand sizes and the intervals.
+With <code>opt_alpha = TRUE</code>, <code>alpha</code> is the starting value of the optimization.</p>
     </div>
 
 
@@ -84,7 +90,7 @@ See section <em>Seasonal period</em> of <a href="LearnerFcst.html">LearnerFcst</
     <div class="section level2">
     <h2 id="parameters">Parameters<a class="anchor" aria-label="anchor" href="#parameters"></a></h2>
 
-<table class="table table"><tr><td>Id</td><td>Type</td><td>Default</td><td>Levels</td><td>Range</td></tr><tr><td>alpha</td><td>numeric</td><td>0.1</td><td></td><td>\([0, 1]\)</td></tr><tr><td>type</td><td>character</td><td>croston</td><td>croston, sba, sbj</td><td>-</td></tr><tr><td>period</td><td>untyped</td><td>NULL</td><td></td><td>-</td></tr></table></div>
+<table class="table table"><tr><td>Id</td><td>Type</td><td>Default</td><td>Levels</td></tr><tr><td>alpha</td><td>untyped</td><td>0.1</td><td></td></tr><tr><td>type</td><td>character</td><td>croston</td><td>croston, sba, sbj</td></tr><tr><td>opt_alpha</td><td>logical</td><td>FALSE</td><td>TRUE, FALSE</td></tr><tr><td>opt_crit</td><td>character</td><td>mse</td><td>mse, mae</td></tr><tr><td>init</td><td>untyped</td><td>"naive"</td><td></td></tr><tr><td>period</td><td>untyped</td><td>NULL</td><td></td></tr></table></div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Croston JD (1972).
@@ -147,7 +153,6 @@ for established default tuning spaces.</p></li>
 <code><a href="mlr_learners_fcst.ets.html">mlr_learners_fcst.ets</a></code>,
 <code><a href="mlr_learners_fcst.gum.html">mlr_learners_fcst.gum</a></code>,
 <code><a href="mlr_learners_fcst.holt_winters.html">mlr_learners_fcst.holt_winters</a></code>,
-<code><a href="mlr_learners_fcst.imapa.html">mlr_learners_fcst.imapa</a></code>,
 <code><a href="mlr_learners_fcst.mean.html">mlr_learners_fcst.mean</a></code>,
 <code><a href="mlr_learners_fcst.mlp.html">mlr_learners_fcst.mlp</a></code>,
 <code><a href="mlr_learners_fcst.msarima.html">mlr_learners_fcst.msarima</a></code>,
@@ -168,7 +173,6 @@ for established default tuning spaces.</p></li>
 <code><a href="mlr_learners_fcst.struct_ts.html">mlr_learners_fcst.struct_ts</a></code>,
 <code><a href="mlr_learners_fcst.tbats.html">mlr_learners_fcst.tbats</a></code>,
 <code><a href="mlr_learners_fcst.theta.html">mlr_learners_fcst.theta</a></code>,
-<code><a href="mlr_learners_fcst.tsb.html">mlr_learners_fcst.tsb</a></code>,
 <code><a href="mlr_learners_fcst.tscount.html">mlr_learners_fcst.tscount</a></code>,
 <code><a href="mlr_learners_fcst.tslm.html">mlr_learners_fcst.tslm</a></code></p></div>
     </div>
@@ -256,6 +260,7 @@ for established default tuning spaces.</p></li>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> alpha: 0.1 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> method: croston </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> initial: demand = 112 , interval = 1 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $index</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [1] "1949-01-01" "1949-02-01" "1949-03-01" "1949-04-01" "1949-05-01"</span>
@@ -295,7 +300,7 @@ for established default tuning spaces.</p></li>
 <span class="r-in"><span><span class="co"># Score the predictions</span></span></span>
 <span class="r-in"><span><span class="va">predictions</span><span class="op">$</span><span class="fu">score</span><span class="op">(</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> regr.mse </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 16044.81 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 16193.91 </span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

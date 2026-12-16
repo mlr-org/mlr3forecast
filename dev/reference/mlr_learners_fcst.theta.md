@@ -39,12 +39,13 @@ or with the associated sugar function
 
 ## Parameters
 
-|         |         |         |             |
-|---------|---------|---------|-------------|
-| Id      | Type    | Default | Levels      |
-| lambda  | untyped | NULL    |             |
-| biasadj | logical | FALSE   | TRUE, FALSE |
-| period  | untyped | NULL    |             |
+|         |           |                |                          |
+|---------|-----------|----------------|--------------------------|
+| Id      | Type      | Default        | Levels                   |
+| lambda  | untyped   | NULL           |                          |
+| biasadj | logical   | FALSE          | TRUE, FALSE              |
+| type    | character | multiplicative | multiplicative, additive |
+| period  | untyped   | NULL           |                          |
 
 ## References
 
@@ -123,7 +124,6 @@ Other Learner:
 [`mlr_learners_fcst.ets`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.ets.md),
 [`mlr_learners_fcst.gum`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.gum.md),
 [`mlr_learners_fcst.holt_winters`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.holt_winters.md),
-[`mlr_learners_fcst.imapa`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.imapa.md),
 [`mlr_learners_fcst.mean`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.mean.md),
 [`mlr_learners_fcst.mlp`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.mlp.md),
 [`mlr_learners_fcst.msarima`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.msarima.md),
@@ -143,7 +143,6 @@ Other Learner:
 [`mlr_learners_fcst.stm`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.stm.md),
 [`mlr_learners_fcst.struct_ts`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.struct_ts.md),
 [`mlr_learners_fcst.tbats`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.tbats.md),
-[`mlr_learners_fcst.tsb`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.tsb.md),
 [`mlr_learners_fcst.tscount`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.tscount.md),
 [`mlr_learners_fcst.tslm`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.tslm.md)
 
@@ -238,7 +237,7 @@ print(learner$model)
 #> $model
 #> Theta model: passengers 
 #> Call: theta_model(y = passengers) 
-#> Deseasonalized
+#> Deseasonalized (multiplicative)
 #>   alpha: 0.906 
 #>   drift: 1.168 
 #>   sigma^2: 55.44 

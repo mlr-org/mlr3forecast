@@ -134,7 +134,6 @@ Other Learner:
 [`mlr_learners_fcst.ets`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.ets.md),
 [`mlr_learners_fcst.gum`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.gum.md),
 [`mlr_learners_fcst.holt_winters`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.holt_winters.md),
-[`mlr_learners_fcst.imapa`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.imapa.md),
 [`mlr_learners_fcst.mean`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.mean.md),
 [`mlr_learners_fcst.mlp`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.mlp.md),
 [`mlr_learners_fcst.msarima`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.msarima.md),
@@ -154,7 +153,6 @@ Other Learner:
 [`mlr_learners_fcst.struct_ts`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.struct_ts.md),
 [`mlr_learners_fcst.tbats`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.tbats.md),
 [`mlr_learners_fcst.theta`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.theta.md),
-[`mlr_learners_fcst.tsb`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.tsb.md),
 [`mlr_learners_fcst.tscount`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.tscount.md),
 [`mlr_learners_fcst.tslm`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.tslm.md)
 
@@ -252,16 +250,16 @@ print(learner$model)
 #> [1] 5000
 #> 
 #> $sigma2
-#> [1] 0.8955428
+#> [1] 2.025986
 #> 
 #> $xi2
-#> [1] 3.41729
+#> [1] 7.124072
 #> 
 #> $phi
-#> [1] 0.5517241
+#> [1] 0.6206897
 #> 
 #> $chi2
-#> [1] 17.4239
+#> [1] 28.56986
 #> 
 #> $chi2.lambda2
 #> [1] 0
@@ -270,19 +268,19 @@ print(learner$model)
 #> [1] 0
 #> 
 #> $alpha
-#> [1] 0.7925596
+#> [1] 0.5266999
 #> 
 #> $beta
 #> [1] 0.7
 #> 
 #> $zeta
-#> [1] 0.2017476
+#> [1] 0.7192879
 #> 
 #> $rho
-#> [1] -0.03448276
+#> [1] 0.06896552
 #> 
 #> $tau
-#> [1] 0.3103448
+#> [1] 0.2413793
 #> 
 #> $nu
 #> [1] 8.84
@@ -294,34 +292,34 @@ print(learner$model)
 #> [1] 0
 #> 
 #> $lt
-#> [1] 334.519
+#> [1] 325.3047
 #> 
 #> $bt
 #> [1] 0
 #> 
 #> $et
-#> [1] -2.627338
+#> [1] -3.254631
 #> 
 #> $log.s
-#> [1] -0.0008465752
+#> [1] 0.03876113
 #> 
 #> $y.on.l
-#> [1] 0.002084067
+#> [1] 0.04779556
 #> 
 #> $L
 #> [1] 0
 #> 
 #> $log.s1
-#> [1] -0.0002388972
+#> [1] 0.0003506357
 #> 
 #> $w.s
 #> [1] 0
 #> 
 #> $l2.log.s
-#> [1] 0.8302671
+#> [1] 0.7434422
 #> 
 #> $t2.log.s
-#> [1] 0.01868772
+#> [1] 0.01442892
 #> 
 #> $s.ix
 #> [1] 7
@@ -333,7 +331,7 @@ print(learner$model)
 #> [1] 200
 #> 
 #> $mu.hat
-#> [1] 204.5785
+#> [1] 206.6131
 #> 
 #> $method
 #> [1] "Gibbs"
@@ -368,6 +366,6 @@ predictions = learner$predict(task, row_ids = ids$test)
 # Score the predictions
 predictions$score()
 #> regr.mse 
-#> 1276.284 
+#> 672.9483 
 # }
 ```

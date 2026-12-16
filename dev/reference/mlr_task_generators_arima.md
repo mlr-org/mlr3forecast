@@ -107,14 +107,14 @@ The objects of this class are cloneable with this method.
 generator = tgen("arima")
 task = generator$generate(60)
 task$head()
-#>            y
-#>        <num>
-#> 1: 2.3151610
-#> 2: 0.2502552
-#> 3: 0.8360853
-#> 4: 3.1916981
-#> 5: 2.4273428
-#> 6: 1.9654587
+#>             y
+#>         <num>
+#> 1:  0.0179793
+#> 2: -0.4732962
+#> 3:  0.6267661
+#> 4: -0.4696832
+#> 5:  0.6890904
+#> 6:  1.2969872
 
 # random walk with drift, 3 series
 generator = tgen("arima", ar = numeric(), d = 1L, mean = 0.5, k = 3L)

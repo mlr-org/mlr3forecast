@@ -127,7 +127,6 @@ Other Learner:
 [`mlr_learners_fcst.ets`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.ets.md),
 [`mlr_learners_fcst.gum`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.gum.md),
 [`mlr_learners_fcst.holt_winters`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.holt_winters.md),
-[`mlr_learners_fcst.imapa`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.imapa.md),
 [`mlr_learners_fcst.mean`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.mean.md),
 [`mlr_learners_fcst.mlp`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.mlp.md),
 [`mlr_learners_fcst.msarima`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.msarima.md),
@@ -148,7 +147,6 @@ Other Learner:
 [`mlr_learners_fcst.struct_ts`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.struct_ts.md),
 [`mlr_learners_fcst.tbats`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.tbats.md),
 [`mlr_learners_fcst.theta`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.theta.md),
-[`mlr_learners_fcst.tsb`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.tsb.md),
 [`mlr_learners_fcst.tscount`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.tscount.md),
 [`mlr_learners_fcst.tslm`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.tslm.md)
 
@@ -358,15 +356,14 @@ names(lrns)
 #> [13] "fcst.ces"          "fcst.croston"      "fcst.dotm"        
 #> [16] "fcst.dstm"         "fcst.elm"          "fcst.es"          
 #> [19] "fcst.esn"          "fcst.ets"          "fcst.gum"         
-#> [22] "fcst.holt_winters" "fcst.imapa"        "fcst.mean"        
-#> [25] "fcst.mlp"          "fcst.msarima"      "fcst.nnetar"      
-#> [28] "fcst.otm"          "fcst.prophet"      "fcst.pts"         
-#> [31] "fcst.random_walk"  "fcst.rlgt"         "fcst.sma"         
-#> [34] "fcst.snaive"       "fcst.sparma"       "fcst.spline"      
-#> [37] "fcst.ssarima"      "fcst.stheta"       "fcst.stlm"        
-#> [40] "fcst.stm"          "fcst.struct_ts"    "fcst.tbats"       
-#> [43] "fcst.theta"        "fcst.tsb"          "fcst.tscount"     
-#> [46] "fcst.tslm"        
+#> [22] "fcst.holt_winters" "fcst.mean"         "fcst.mlp"         
+#> [25] "fcst.msarima"      "fcst.nnetar"       "fcst.otm"         
+#> [28] "fcst.prophet"      "fcst.pts"          "fcst.random_walk" 
+#> [31] "fcst.rlgt"         "fcst.sma"          "fcst.snaive"      
+#> [34] "fcst.sparma"       "fcst.spline"       "fcst.ssarima"     
+#> [37] "fcst.stheta"       "fcst.stlm"         "fcst.stm"         
+#> [40] "fcst.struct_ts"    "fcst.tbats"        "fcst.theta"       
+#> [43] "fcst.tscount"      "fcst.tslm"        
 
 # get a specific learner from mlr_learners:
 mlr_learners$get("fcst.ets")

@@ -127,6 +127,9 @@
 - feat: `fcst.auto_adam` gained the `constant`, `loss`, and `lambda`
   parameters, which are passed on to
   [`smooth::auto.adam()`](https://rdrr.io/pkg/smooth/man/adam.html).
+- feat: `fcst.croston` gained the `opt_alpha`, `opt_crit`, and `init`
+  parameters, and `alpha` accepts separate values for demand and
+  intervals. This requires `forecast` 9.1.0.
 - feat: New learners `fcst.dotm`, `fcst.dstm`, `fcst.otm`,
   `fcst.stheta`, and `fcst.stm` wrap the theta methods from
   `forecTheta`.
@@ -144,10 +147,6 @@
   [`echos::train_esn()`](https://ahaeusser.github.io/echos/reference/train_esn.html)
   for echo state network forecasts with response and quantile
   prediction.
-- feat: New learner `fcst.imapa` wraps
-  [`tsintermittent::imapa()`](https://rdrr.io/pkg/tsintermittent/man/imapa.html)
-  for intermittent demand forecasting with temporal aggregation. It
-  requires `tsintermittent` 2.0 or later.
 - feat: `fcst.mlp` gained the `backend` parameter to train the network
   with `torch` instead of `neuralnet`. This raises the required `nnfor`
   version to 0.10.0.
@@ -161,10 +160,8 @@
 - feat: New learner `fcst.snaive` provides the seasonal naive forecast
   with the seasonal period taken from the `period` hyperparameter, which
   defaults to the period implied by the task’s `freq`.
-- feat: New learner `fcst.tsb` wraps
-  [`tsintermittent::tsb()`](https://rdrr.io/pkg/tsintermittent/man/tsb.html),
-  the Teunter-Syntetos-Babai method for intermittent demand, whose
-  forecast decays towards zero for items that stop selling.
+- feat: `fcst.theta` gained the `type` parameter to choose between
+  multiplicative and additive seasonal decomposition.
 - feat:
   [`list_monash_datasets()`](https://mlr3forecast.mlr-org.com/dev/reference/list_monash_datasets.md)
   lists the Monash Forecasting Repository datasets available to
@@ -243,6 +240,11 @@
   [`generate_newdata()`](https://mlr3forecast.mlr-org.com/dev/reference/generate_newdata.md),
   and
   [`read_tsf()`](https://mlr3forecast.mlr-org.com/dev/reference/read_tsf.md).
+- fix:
+  [`as_task_fcst()`](https://mlr3forecast.mlr-org.com/dev/reference/as_task_fcst.md)
+  with `clone = TRUE` now returns a deep clone of a forecast task, so
+  that the internal validation task is no longer shared with the
+  original task.
 - fix:
   [`as_task_fcst()`](https://mlr3forecast.mlr-org.com/dev/reference/as_task_fcst.md)
   coerces whole-number numeric attributes of tsf data to integer key

@@ -3,6 +3,9 @@
 Croston model. Calls
 [`forecast::croston_model()`](https://pkg.robjhyndman.com/forecast/reference/croston_model.html)
 from package [forecast](https://CRAN.R-project.org/package=forecast).
+`alpha` is a single smoothing parameter or a vector of two, for the
+demand sizes and the intervals. With `opt_alpha = TRUE`, `alpha` is the
+starting value of the optimization.
 
 ## Custom mlr3 parameters
 
@@ -39,12 +42,15 @@ or with the associated sugar function
 
 ## Parameters
 
-|        |           |         |                   |              |
-|--------|-----------|---------|-------------------|--------------|
-| Id     | Type      | Default | Levels            | Range        |
-| alpha  | numeric   | 0.1     |                   | \\\[0, 1\]\\ |
-| type   | character | croston | croston, sba, sbj | \-           |
-| period | untyped   | NULL    |                   | \-           |
+|           |           |         |                   |
+|-----------|-----------|---------|-------------------|
+| Id        | Type      | Default | Levels            |
+| alpha     | untyped   | 0.1     |                   |
+| type      | character | croston | croston, sba, sbj |
+| opt_alpha | logical   | FALSE   | TRUE, FALSE       |
+| opt_crit  | character | mse     | mse, mae          |
+| init      | untyped   | "naive" |                   |
+| period    | untyped   | NULL    |                   |
 
 ## References
 
@@ -132,7 +138,6 @@ Other Learner:
 [`mlr_learners_fcst.ets`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.ets.md),
 [`mlr_learners_fcst.gum`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.gum.md),
 [`mlr_learners_fcst.holt_winters`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.holt_winters.md),
-[`mlr_learners_fcst.imapa`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.imapa.md),
 [`mlr_learners_fcst.mean`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.mean.md),
 [`mlr_learners_fcst.mlp`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.mlp.md),
 [`mlr_learners_fcst.msarima`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.msarima.md),
@@ -153,7 +158,6 @@ Other Learner:
 [`mlr_learners_fcst.struct_ts`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.struct_ts.md),
 [`mlr_learners_fcst.tbats`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.tbats.md),
 [`mlr_learners_fcst.theta`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.theta.md),
-[`mlr_learners_fcst.tsb`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.tsb.md),
 [`mlr_learners_fcst.tscount`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.tscount.md),
 [`mlr_learners_fcst.tslm`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.tslm.md)
 
@@ -251,6 +255,7 @@ print(learner$model)
 #> 
 #> alpha: 0.1 
 #> method: croston 
+#> initial: demand = 112 , interval = 1 
 #> 
 #> $index
 #>  [1] "1949-01-01" "1949-02-01" "1949-03-01" "1949-04-01" "1949-05-01"
@@ -290,5 +295,5 @@ predictions = learner$predict(task, row_ids = ids$test)
 # Score the predictions
 predictions$score()
 #> regr.mse 
-#> 16044.81 
+#> 16193.91 
 ```

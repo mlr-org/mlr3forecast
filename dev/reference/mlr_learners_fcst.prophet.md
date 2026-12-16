@@ -126,7 +126,6 @@ Other Learner:
 [`mlr_learners_fcst.ets`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.ets.md),
 [`mlr_learners_fcst.gum`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.gum.md),
 [`mlr_learners_fcst.holt_winters`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.holt_winters.md),
-[`mlr_learners_fcst.imapa`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.imapa.md),
 [`mlr_learners_fcst.mean`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.mean.md),
 [`mlr_learners_fcst.mlp`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.mlp.md),
 [`mlr_learners_fcst.msarima`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.msarima.md),
@@ -146,7 +145,6 @@ Other Learner:
 [`mlr_learners_fcst.struct_ts`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.struct_ts.md),
 [`mlr_learners_fcst.tbats`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.tbats.md),
 [`mlr_learners_fcst.theta`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.theta.md),
-[`mlr_learners_fcst.tsb`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.tsb.md),
 [`mlr_learners_fcst.tscount`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.tscount.md),
 [`mlr_learners_fcst.tslm`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.tslm.md)
 
@@ -349,10 +347,10 @@ print(learner$model)
 #> [1] 0.2626889
 #> 
 #> $stan.fit$par$delta
-#>  [1] -1.629715e-09 -2.975927e-09  8.297789e-09  7.386490e-07  2.439990e-04
-#>  [6]  1.860079e-04  3.569261e-04  2.485746e-05  1.761411e-04  2.936178e-06
-#> [11]  7.713242e-08  1.372669e-09  1.270641e-09 -8.890979e-10 -5.260771e-09
-#> [16]  4.257928e-09 -2.150120e-09 -1.346344e-09  2.918624e-07  2.275125e-04
+#>  [1] -1.626293e-09 -2.977913e-09  8.297442e-09  7.386518e-07  2.439990e-04
+#>  [6]  1.860079e-04  3.569261e-04  2.485746e-05  1.761411e-04  2.936180e-06
+#> [11]  7.713269e-08  1.375250e-09  1.272755e-09 -8.845938e-10 -5.256882e-09
+#> [16]  4.233691e-09 -2.170470e-09 -1.286317e-09  2.917610e-07  2.275125e-04
 #> [21]  1.586052e-01  9.010031e-04  1.609569e-01  3.197192e-04  1.052971e-04
 #> 
 #> $stan.fit$par$sigma_obs
@@ -384,18 +382,21 @@ print(learner$model)
 #> $stan.fit$value
 #> [1] 279.4412
 #> 
+#> $stan.fit$converged
+#> [1] 20
+#> 
 #> $stan.fit$return_code
 #> [1] 0
 #> 
 #> $stan.fit$theta_tilde
-#>              k         m      delta[1]      delta[2]     delta[3]    delta[4]
-#> [1,] 0.4689463 0.2626889 -1.629715e-09 -2.975927e-09 8.297789e-09 7.38649e-07
+#>              k         m      delta[1]      delta[2]     delta[3]     delta[4]
+#> [1,] 0.4689463 0.2626889 -1.626293e-09 -2.977913e-09 8.297442e-09 7.386518e-07
 #>         delta[5]     delta[6]     delta[7]     delta[8]     delta[9]
 #> [1,] 0.000243999 0.0001860079 0.0003569261 2.485746e-05 0.0001761411
-#>         delta[10]    delta[11]    delta[12]    delta[13]     delta[14]
-#> [1,] 2.936178e-06 7.713242e-08 1.372669e-09 1.270641e-09 -8.890979e-10
-#>          delta[15]    delta[16]    delta[17]     delta[18]    delta[19]
-#> [1,] -5.260771e-09 4.257928e-09 -2.15012e-09 -1.346344e-09 2.918624e-07
+#>        delta[10]    delta[11]   delta[12]    delta[13]     delta[14]
+#> [1,] 2.93618e-06 7.713269e-08 1.37525e-09 1.272755e-09 -8.845938e-10
+#>          delta[15]    delta[16]    delta[17]     delta[18]   delta[19]
+#> [1,] -5.256882e-09 4.233691e-09 -2.17047e-09 -1.286317e-09 2.91761e-07
 #>         delta[20] delta[21]    delta[22] delta[23]    delta[24]    delta[25]
 #> [1,] 0.0002275125 0.1586052 0.0009010031 0.1609569 0.0003197192 0.0001052971
 #>       sigma_obs    beta[1]     beta[2]    beta[3]     beta[4]       beta[5]
@@ -444,16 +445,16 @@ print(learner$model)
 #> [1] 0.2626889
 #> 
 #> $params$delta
-#>               [,1]          [,2]         [,3]        [,4]        [,5]
-#> [1,] -1.629715e-09 -2.975927e-09 8.297789e-09 7.38649e-07 0.000243999
-#>              [,6]         [,7]         [,8]         [,9]        [,10]
-#> [1,] 0.0001860079 0.0003569261 2.485746e-05 0.0001761411 2.936178e-06
-#>             [,11]        [,12]        [,13]         [,14]         [,15]
-#> [1,] 7.713242e-08 1.372669e-09 1.270641e-09 -8.890979e-10 -5.260771e-09
-#>             [,16]        [,17]         [,18]        [,19]        [,20]
-#> [1,] 4.257928e-09 -2.15012e-09 -1.346344e-09 2.918624e-07 0.0002275125
-#>          [,21]        [,22]     [,23]        [,24]        [,25]
-#> [1,] 0.1586052 0.0009010031 0.1609569 0.0003197192 0.0001052971
+#>               [,1]          [,2]         [,3]         [,4]        [,5]
+#> [1,] -1.626293e-09 -2.977913e-09 8.297442e-09 7.386518e-07 0.000243999
+#>              [,6]         [,7]         [,8]         [,9]       [,10]
+#> [1,] 0.0001860079 0.0003569261 2.485746e-05 0.0001761411 2.93618e-06
+#>             [,11]       [,12]        [,13]         [,14]         [,15]
+#> [1,] 7.713269e-08 1.37525e-09 1.272755e-09 -8.845938e-10 -5.256882e-09
+#>             [,16]        [,17]         [,18]       [,19]        [,20]     [,21]
+#> [1,] 4.233691e-09 -2.17047e-09 -1.286317e-09 2.91761e-07 0.0002275125 0.1586052
+#>             [,22]     [,23]        [,24]        [,25]
+#> [1,] 0.0009010031 0.1609569 0.0003197192 0.0001052971
 #> 
 #> $params$sigma_obs
 #> [1] 0.03086558

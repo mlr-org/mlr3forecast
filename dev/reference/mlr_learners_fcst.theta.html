@@ -84,7 +84,7 @@ See section <em>Seasonal period</em> of <a href="LearnerFcst.html">LearnerFcst</
     <div class="section level2">
     <h2 id="parameters">Parameters<a class="anchor" aria-label="anchor" href="#parameters"></a></h2>
 
-<table class="table table"><tr><td>Id</td><td>Type</td><td>Default</td><td>Levels</td></tr><tr><td>lambda</td><td>untyped</td><td>NULL</td><td></td></tr><tr><td>biasadj</td><td>logical</td><td>FALSE</td><td>TRUE, FALSE</td></tr><tr><td>period</td><td>untyped</td><td>NULL</td><td></td></tr></table></div>
+<table class="table table"><tr><td>Id</td><td>Type</td><td>Default</td><td>Levels</td></tr><tr><td>lambda</td><td>untyped</td><td>NULL</td><td></td></tr><tr><td>biasadj</td><td>logical</td><td>FALSE</td><td>TRUE, FALSE</td></tr><tr><td>type</td><td>character</td><td>multiplicative</td><td>multiplicative, additive</td></tr><tr><td>period</td><td>untyped</td><td>NULL</td><td></td></tr></table></div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Assimakopoulos V, Nikolopoulos K (2000).
@@ -138,7 +138,6 @@ for established default tuning spaces.</p></li>
 <code><a href="mlr_learners_fcst.ets.html">mlr_learners_fcst.ets</a></code>,
 <code><a href="mlr_learners_fcst.gum.html">mlr_learners_fcst.gum</a></code>,
 <code><a href="mlr_learners_fcst.holt_winters.html">mlr_learners_fcst.holt_winters</a></code>,
-<code><a href="mlr_learners_fcst.imapa.html">mlr_learners_fcst.imapa</a></code>,
 <code><a href="mlr_learners_fcst.mean.html">mlr_learners_fcst.mean</a></code>,
 <code><a href="mlr_learners_fcst.mlp.html">mlr_learners_fcst.mlp</a></code>,
 <code><a href="mlr_learners_fcst.msarima.html">mlr_learners_fcst.msarima</a></code>,
@@ -158,7 +157,6 @@ for established default tuning spaces.</p></li>
 <code><a href="mlr_learners_fcst.stm.html">mlr_learners_fcst.stm</a></code>,
 <code><a href="mlr_learners_fcst.struct_ts.html">mlr_learners_fcst.struct_ts</a></code>,
 <code><a href="mlr_learners_fcst.tbats.html">mlr_learners_fcst.tbats</a></code>,
-<code><a href="mlr_learners_fcst.tsb.html">mlr_learners_fcst.tsb</a></code>,
 <code><a href="mlr_learners_fcst.tscount.html">mlr_learners_fcst.tscount</a></code>,
 <code><a href="mlr_learners_fcst.tslm.html">mlr_learners_fcst.tslm</a></code></p></div>
     </div>
@@ -243,7 +241,7 @@ for established default tuning spaces.</p></li>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $model</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Theta model: passengers </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Call: theta_model(y = passengers) </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Deseasonalized</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Deseasonalized (multiplicative)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   alpha: 0.906 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   drift: 1.168 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   sigma^2: 55.44 </span>
