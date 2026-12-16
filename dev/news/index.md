@@ -176,6 +176,10 @@
 - feat: `tgen("arima")` simulates ARIMA series into a forecast task.
 - feat: `tsk("monash", dataset = ...)` creates a forecast task from a
   Monash Forecasting Repository dataset.
+- fix: Compatibility with new `Rcatch22` version 1.0.0, which renames
+  ten catch22 features and changes most feature values, so
+  `po("fcst.catch22")` returns different column names and values with
+  it.
 - fix: `as.ts.TaskFcst()` now keeps the calendar start of yearly,
   quarterly, and monthly tasks with a yearly seasonal period,
   e.g. January 1949 for `tsk("airpassengers")`. Previously, the series

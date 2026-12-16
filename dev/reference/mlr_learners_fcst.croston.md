@@ -3,9 +3,6 @@
 Croston model. Calls
 [`forecast::croston_model()`](https://pkg.robjhyndman.com/forecast/reference/croston_model.html)
 from package [forecast](https://CRAN.R-project.org/package=forecast).
-`alpha` is a single smoothing parameter or a vector of two, for the
-demand sizes and the intervals. With `opt_alpha = TRUE`, `alpha` is the
-starting value of the optimization.
 
 ## Custom mlr3 parameters
 
