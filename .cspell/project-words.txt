@@ -1,6 +1,5 @@
 ARMA
 Assimakopoulos
-Babai
 CRAN
 Durbin
 ESN
@@ -17,7 +16,6 @@ fcst
 fcstavg
 forec
 hotstart
-imapa
 innov
 Kalman
 Koopman
@@ -47,10 +45,8 @@ stheta
 stlm
 Syntetos
 tbats
-Teunter
 tgen
 tsbox
 tsibble
-tsintermittent
 tslm
 zenodo

@@ -128,7 +128,6 @@ Other Learner:
 \code{\link{mlr_learners_fcst.ets}},
 \code{\link{mlr_learners_fcst.gum}},
 \code{\link{mlr_learners_fcst.holt_winters}},
-\code{\link{mlr_learners_fcst.imapa}},
 \code{\link{mlr_learners_fcst.mean}},
 \code{\link{mlr_learners_fcst.mlp}},
 \code{\link{mlr_learners_fcst.msarima}},
@@ -148,7 +147,6 @@ Other Learner:
 \code{\link{mlr_learners_fcst.stm}},
 \code{\link{mlr_learners_fcst.struct_ts}},
 \code{\link{mlr_learners_fcst.tbats}},
-\code{\link{mlr_learners_fcst.tsb}},
 \code{\link{mlr_learners_fcst.tscount}},
 \code{\link{mlr_learners_fcst.tslm}}
 }
