@@ -7,8 +7,6 @@
 \description{
 Croston model.
 Calls \code{\link[forecast:croston_model]{forecast::croston_model()}} from package \CRANpkg{forecast}.
-\code{alpha} is a single smoothing parameter or a vector of two, for the demand sizes and the intervals.
-With \code{opt_alpha = TRUE}, \code{alpha} is the starting value of the optimization.
 }
 \section{Custom mlr3 parameters}{
 
