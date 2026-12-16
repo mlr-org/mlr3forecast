@@ -40,6 +40,7 @@
 * feat: `RecursiveForecaster` is now a `GraphLearner` and exposes its fields and methods, e.g. `$graph`, `$pipeops`, and `$base_learner()`.
 * feat: `tgen("arima")` simulates ARIMA series into a forecast task.
 * feat: `tsk("monash", dataset = ...)` creates a forecast task from a Monash Forecasting Repository dataset.
+* fix: Compatibility with new `Rcatch22` version 1.0.0, which renames ten catch22 features and changes most feature values, so `po("fcst.catch22")` returns different column names and values with it.
 * fix: `as.ts.TaskFcst()` now keeps the calendar start of yearly, quarterly, and monthly tasks with a yearly seasonal period, e.g. January 1949 for `tsk("airpassengers")`. Previously, the series always started at time 1.
 * fix: `as_task_fcst()` and `TaskFcst$new()` now infer a month-end series as monthly (likewise quarterly and yearly) and daily local clock times in a time zone with daylight saving time as `"1 DSTday"`, instead of leaving `freq` unset. `generate_newdata()`, `forecast()`, and the forecasters keep a month-end series on month ends, e.g. April 30 is followed by May 31 instead of May 30.
 * fix: The default seasonal `period` is now rounded to a whole number, e.g. `52` instead of `52.18` for a weekly `freq`, so that `fcst.stlm`, `fcst.theta`, and other learners requiring an integer period no longer drop the seasonality. Set `period = "year"` to keep the exact cycle.
