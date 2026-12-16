@@ -6,6 +6,8 @@
 #' @description
 #' Croston model.
 #' Calls [forecast::croston_model()] from package \CRANpkg{forecast}.
+#' `alpha` is a single smoothing parameter or a vector of two, for the demand sizes and the intervals.
+#' With `opt_alpha = TRUE`, `alpha` is the starting value of the optimization.
 #'
 #' @template section_custom_period
 #'
