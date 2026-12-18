@@ -10,11 +10,9 @@ get an integer `index` column as order and a `freq` of `1`.
 from
 [TaskFcst](https://mlr3forecast.mlr-org.com/dev/reference/TaskFcst.md).
 
-## Arguments
+## Parameters
 
-- dataset:
-
-  (`character(1)`)  
+- `dataset` (`character(1)`)  
   The dataset ID, e.g. `"m3_yearly"`. The ID is the name of the Zenodo
   file without the `"_dataset"` and `"_without_missing_values"`
   suffixes. See
@@ -24,9 +22,7 @@ from
   can only be retrieved with
   [`download_monash_dataset()`](https://mlr3forecast.mlr-org.com/dev/reference/download_monash_dataset.md).
 
-- id:
-
-  (`character(1)`)  
+- `id` (`character(1)`)  
   The task ID. Defaults to `dataset`.
 
 ## Dictionary
