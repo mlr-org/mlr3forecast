@@ -7,13 +7,14 @@
 #' Downloads a dataset from the Monash Forecasting Repository and converts it to a forecast task.
 #' Datasets without timestamps, e.g. `"m3_other"`, get an integer `index` column as order and a `freq` of `1`.
 #'
-#' @param dataset (`character(1)`)\cr
+#' @section Parameters:
+#' * `dataset` (`character(1)`)\cr
 #'   The dataset ID, e.g. `"m3_yearly"`.
 #'   The ID is the name of the Zenodo file without the `"_dataset"` and `"_without_missing_values"` suffixes.
 #'   See [list_monash_datasets()] for the available IDs and their download sizes.
 #'   Variants whose IDs end in `"_with_missing_values"` cannot be converted to a forecast task
 #'   and can only be retrieved with [download_monash_dataset()].
-#' @param id (`character(1)`)\cr
+#' * `id` (`character(1)`)\cr
 #'   The task ID.
 #'   Defaults to `dataset`.
 #'

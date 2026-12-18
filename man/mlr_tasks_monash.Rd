@@ -6,22 +6,25 @@
 \format{
 \link[R6:R6Class]{R6::R6Class} inheriting from \link{TaskFcst}.
 }
-\arguments{
-\item{dataset}{(\code{character(1)})\cr
-The dataset ID, e.g. \code{"m3_yearly"}.
-The ID is the name of the Zenodo file without the \code{"_dataset"} and \code{"_without_missing_values"} suffixes.
-See \code{\link[=list_monash_datasets]{list_monash_datasets()}} for the available IDs and their download sizes.
-Variants whose IDs end in \code{"_with_missing_values"} cannot be converted to a forecast task
-and can only be retrieved with \code{\link[=download_monash_dataset]{download_monash_dataset()}}.}
-
-\item{id}{(\code{character(1)})\cr
-The task ID.
-Defaults to \code{dataset}.}
-}
 \description{
 Downloads a dataset from the Monash Forecasting Repository and converts it to a forecast task.
 Datasets without timestamps, e.g. \code{"m3_other"}, get an integer \code{index} column as order and a \code{freq} of \code{1}.
 }
+\section{Parameters}{
+
+\itemize{
+\item \code{dataset} (\code{character(1)})\cr
+The dataset ID, e.g. \code{"m3_yearly"}.
+The ID is the name of the Zenodo file without the \code{"_dataset"} and \code{"_without_missing_values"} suffixes.
+See \code{\link[=list_monash_datasets]{list_monash_datasets()}} for the available IDs and their download sizes.
+Variants whose IDs end in \code{"_with_missing_values"} cannot be converted to a forecast task
+and can only be retrieved with \code{\link[=download_monash_dataset]{download_monash_dataset()}}.
+\item \code{id} (\code{character(1)})\cr
+The task ID.
+Defaults to \code{dataset}.
+}
+}
+
 \section{Dictionary}{
 
 This task can be instantiated via the \link[mlr3misc:Dictionary]{dictionary} \link[mlr3:mlr_tasks]{mlr_tasks}
