@@ -270,39 +270,44 @@ prediction
 #> 
 #> ── <PredictionFcst> for 12 observations: ───────────────────────────────────────
 #>       month row_ids truth response
-#>  1961-01-01       1    NA 447.3701
-#>  1961-02-01       2    NA 449.1268
-#>  1961-03-01       3    NA 469.2625
+#>  1961-01-01       1    NA 445.5318
+#>  1961-02-01       2    NA 447.4670
+#>  1961-03-01       3    NA 468.2234
 #>         ---     ---   ---      ---
-#>  1961-10-01      10    NA 495.4099
-#>  1961-11-01      11    NA 458.1782
-#>  1961-12-01      12    NA 461.2470
-prediction = flrn$predict(task, 140:144)
+#>  1961-10-01      10    NA 484.3448
+#>  1961-11-01      11    NA 458.6724
+#>  1961-12-01      12    NA 458.3024
+
+# hold out the last year
+flrn$train(task, 1:132)
+prediction = flrn$predict(task, 133:144)
 prediction
 #> 
-#> ── <PredictionFcst> for 5 observations: ────────────────────────────────────────
+#> ── <PredictionFcst> for 12 observations: ───────────────────────────────────────
 #>       month row_ids truth response
-#>  1960-08-01     140   606 568.0321
-#>  1960-09-01     141   508 513.9342
-#>  1960-10-01     142   461 461.9316
-#>  1960-11-01     143   390 420.8264
-#>  1960-12-01     144   432 444.5317
+#>  1960-01-01     133   417 396.2851
+#>  1960-02-01     134   391 400.6397
+#>  1960-03-01     135   419 437.6641
+#>         ---     ---   ---      ---
+#>  1960-10-01     142   461 452.0347
+#>  1960-11-01     143   390 446.3549
+#>  1960-12-01     144   432 462.5540
 prediction$score(msr("regr.rmse"))
 #> regr.rmse 
-#>  22.73743
+#>  56.57591
 
 flrn = recursive_forecaster(learner, lags = 1:12)
 resampling = rsmp("fcst.holdout", ratio = 0.9)
 rr = resample(task, flrn, resampling)
 rr$aggregate(msr("regr.rmse"))
 #> regr.rmse 
-#>  51.10656
+#>  51.62549
 
 resampling = rsmp("fcst.cv")
 rr = resample(task, flrn, resampling)
 rr$aggregate(msr("regr.rmse"))
 #> regr.rmse 
-#>  35.62973
+#>  35.16912
 ```
 
 #### Direct forecasting
@@ -321,61 +326,53 @@ flrn = direct_forecaster(
 )$train(task, 1:132)
 flrn$predict(task, 133:144)$score(msr("regr.rmse"))
 #> regr.rmse 
-#>  55.20547
+#>  56.54812
 ```
 
 #### Feature engineering
 
-Lag features can be combined with other transformations using
-mlr3pipelines:
+A forecaster has two parts that can both be built with mlr3pipelines.
+`features` holds the pipe operators that derive features from the
+history of each series, such as `po("fcst.lags")` and
+`po("fcst.rolling")`, and `lags` is a shortcut for the former. `learner`
+is the regression learner, optionally with further preprocessing in
+front of it, e.g. date features:
 
 ``` r
 library(mlr3pipelines)
 
 task = tsk("airpassengers")
 task$set_col_roles("month", add = "feature")
-graph = po("fcst.lags", lags = 1:12) %>>%
-  po(
-    "datefeatures",
-    param_vals = list(
-      week_of_year = FALSE,
-      day_of_year = FALSE,
-      day_of_month = FALSE,
-      day_of_week = FALSE
-    )
-  ) %>>%
+features = po("fcst.lags", lags = 1:12) %>>%
+  po("fcst.rolling", funs = c("mean", "sd"), window_sizes = c(3L, 12L))
+learner = po(
+  "datefeatures",
+  param_vals = list(
+    week_of_year = FALSE,
+    day_of_year = FALSE,
+    day_of_month = FALSE,
+    day_of_week = FALSE
+  )
+) %>>%
   lrn("regr.ranger")
-flrn = recursive_forecaster(graph)$train(task)
-prediction = flrn$predict(task, 142:144)
+flrn = recursive_forecaster(learner, features = features)$train(task, 1:132)
+prediction = flrn$predict(task, 133:144)
 prediction$score(msr("regr.rmse"))
 #> regr.rmse 
-#>  15.23815
+#>  57.88014
 ```
 
 Use `selector_fcst_lags()` to apply transformations only to the lag
-features, e.g. log-transforming lags while leaving date features
-untouched:
+features, e.g. log-transforming the lags:
 
 ``` r
-task = tsk("airpassengers")
-task$set_col_roles("month", add = "feature")
-graph = po("fcst.lags", lags = 1:12) %>>%
-  po("colapply", applicator = log, affect_columns = selector_fcst_lags()) %>>%
-  po(
-    "datefeatures",
-    param_vals = list(
-      week_of_year = FALSE,
-      day_of_year = FALSE,
-      day_of_month = FALSE,
-      day_of_week = FALSE
-    )
-  ) %>>%
-  lrn("regr.ranger")
-flrn = recursive_forecaster(graph)$train(task)
-prediction = flrn$predict(task, 142:144)
+features = po("fcst.lags", lags = 1:12) %>>%
+  po("colapply", applicator = log, affect_columns = selector_fcst_lags())
+flrn = recursive_forecaster(learner, features = features)$train(task, 1:132)
+prediction = flrn$predict(task, 133:144)
 prediction$score(msr("regr.rmse"))
 #> regr.rmse 
-#>  18.50017
+#>  55.68013
 ```
 
 #### Target transformations
@@ -387,22 +384,22 @@ scale:
 
 ``` r
 task = tsk("airpassengers")
-graph = po("fcst.lags", lags = 1:12) %>>% lrn("regr.ranger")
 pipeline = ppl(
   "targettrafo",
-  graph = recursive_forecaster(graph),
+  graph = recursive_forecaster(lrn("regr.ranger"), lags = 1:12),
   targetmutate.trafo = function(x) log(x),
   targetmutate.inverter = function(x) list(response = exp(x$response))
 )
-learner = as_learner(pipeline)$train(task)
-prediction = learner$predict(task, 142:144)
+learner = as_learner(pipeline)$train(task, 1:132)
+prediction = learner$predict(task, 133:144)
 prediction$score(msr("regr.rmse"))
 #> regr.rmse 
-#>  16.05648
+#>  61.60795
 ```
 
-Ready-made `po("fcst.targetboxcox")` and `po("fcst.targetdiff")` pipeops
-are also available for Box-Cox transformation and differencing.
+Ready-made `po("fcst.targetboxcox")`, `po("fcst.targetdiff")`, and
+`po("fcst.targetscale")` pipeops are also available for Box-Cox
+transformation, differencing, and scaling each series.
 
 #### Exogenous covariates
 
@@ -416,10 +413,9 @@ library(mlr3pipelines)
 
 task = tsk("electricity")
 task$set_col_roles("date", add = "feature")
-graph = po("fcst.lags", lags = 1:3) %>>%
-  po("datefeatures", param_vals = list(year = FALSE)) %>>%
+learner = po("datefeatures", param_vals = list(year = FALSE)) %>>%
   lrn("regr.ranger")
-flrn = recursive_forecaster(graph)$train(task)
+flrn = recursive_forecaster(learner, lags = 1:3)$train(task)
 
 max_date = task$data()[.N, date]
 newdata = data.table(
@@ -433,13 +429,13 @@ prediction
 #> 
 #> ── <PredictionFcst> for 14 observations: ───────────────────────────────────────
 #>        date row_ids truth response
-#>  2015-01-01       1    NA 187850.3
-#>  2015-01-02       2    NA 197661.4
-#>  2015-01-03       3    NA 189862.1
+#>  2015-01-01       1    NA 188460.3
+#>  2015-01-02       2    NA 195673.5
+#>  2015-01-03       3    NA 191238.0
 #>         ---     ---   ---      ---
-#>  2015-01-12      12    NA 222641.4
-#>  2015-01-13      13    NA 226794.3
-#>  2015-01-14      14    NA 227346.6
+#>  2015-01-12      12    NA 222734.9
+#>  2015-01-13      13    NA 227415.4
+#>  2015-01-14      14    NA 228991.0
 ```
 
 ### Benchmarking, ensembling, and tuning
@@ -470,8 +466,8 @@ bmr = benchmark(design)
 bmr$aggregate(msr("regr.rmse"))[, .(learner_id, regr.rmse)]
 #>          learner_id regr.rmse
 #> 1:            arima 216.31005
-#> 2: ranger_recursive  50.58714
-#> 3:    ranger_direct  51.98992
+#> 2: ranger_recursive  51.77427
+#> 3:    ranger_direct  52.58936
 ```
 
 #### Ensemble forecasting
@@ -541,15 +537,15 @@ at = auto_tuner(
   measure = msr("regr.rmse"),
   term_evals = 4
 )
-at$train(task)
+at$train(task, 1:132)
 at$tuning_result[, .(regr.ranger.mtry.ratio, regr.ranger.num.trees, regr.rmse)]
 #>    regr.ranger.mtry.ratio regr.ranger.num.trees regr.rmse
-#> 1:              0.8418637                   168  23.27016
+#> 1:               0.675348                   231  25.41299
 
 # the AutoTuner is itself a learner: predict with the best configuration
-at$predict(task, 142:144)$score(msr("regr.rmse"))
+at$predict(task, 133:144)$score(msr("regr.rmse"))
 #> regr.rmse 
-#>  11.73928
+#>  43.97648
 ```
 
 Classical forecasters tune the same way:
@@ -589,29 +585,35 @@ setorder(dt, state, month)
 task = as_task_fcst(dt, id = "aus_livestock", target = "count", order = "month", key = "state", freq = "month")
 task$set_col_roles("month", add = "feature")
 
-graph = po("fcst.lags", lags = 1:12) %>>%
-  po(
-    "datefeatures",
-    param_vals = list(
-      week_of_year = FALSE,
-      day_of_week = FALSE,
-      day_of_month = FALSE,
-      day_of_year = FALSE
-    )
-  ) %>>%
+learner = po(
+  "datefeatures",
+  param_vals = list(
+    week_of_year = FALSE,
+    day_of_week = FALSE,
+    day_of_month = FALSE,
+    day_of_year = FALSE
+  )
+) %>>%
   lrn("regr.ranger")
 
-flrn = recursive_forecaster(graph)$train(task)
-prediction = flrn$predict(task, 4460:4464)
-prediction$score(msr("regr.rmse"))
-#> regr.rmse 
-#>  18953.04
+flrn = recursive_forecaster(learner, lags = 1:12)$train(task)
+forecast(flrn, task, 3L)
+#> 
+#> ── <PredictionFcst> for 24 observations: ───────────────────────────────────────
+#>                         state      month row_ids truth response
+#>  Australian Capital Territory 2019-01-01       1    NA      0.0
+#>  Australian Capital Territory 2019-02-01       2    NA      0.0
+#>  Australian Capital Territory 2019-03-01       3    NA      0.0
+#>                           ---        ---     ---   ---      ---
+#>             Western Australia 2019-01-01      22    NA 477659.6
+#>             Western Australia 2019-02-01      23    NA 482104.0
+#>             Western Australia 2019-03-01      24    NA 494253.9
 
 resampling = rsmp("fcst.holdout", ratio = 0.9)
 rr = resample(task, flrn, resampling)
 rr$aggregate(msr("regr.rmse"))
 #> regr.rmse 
-#>    106698
+#>  104402.6
 ```
 
 #### Global vs. local forecasting
@@ -654,16 +656,16 @@ prediction_global
 #> 
 #> ── <PredictionFcst> for 960 observations: ──────────────────────────────────────
 #>                                  industry      month row_ids truth response
-#>  Cafes, restaurants and catering services 2015-01-01       1 476.2 469.9046
-#>  Cafes, restaurants and catering services 2015-02-01       2 422.0 459.4398
-#>  Cafes, restaurants and catering services 2015-03-01       3 471.2 491.2720
+#>  Cafes, restaurants and catering services 2015-01-01       1 476.2 469.8656
+#>  Cafes, restaurants and catering services 2015-02-01       2 422.0 457.0508
+#>  Cafes, restaurants and catering services 2015-03-01       3 471.2 490.2663
 #>                                       ---        ---     ---   ---      ---
-#>                    Takeaway food services 2018-10-01     958 359.2 426.2300
-#>                    Takeaway food services 2018-11-01     959 354.9 428.8796
-#>                    Takeaway food services 2018-12-01     960 393.2 434.8905
+#>                    Takeaway food services 2018-10-01     958 359.2 424.9456
+#>                    Takeaway food services 2018-11-01     959 354.9 430.3737
+#>                    Takeaway food services 2018-12-01     960 393.2 436.9478
 prediction_global$score(msr("regr.rmse"))
 #> regr.rmse 
-#>  81.66108
+#>  83.77898
 
 # local forecasting
 prediction_local = map(split(vic, by = "industry", drop = TRUE), function(dt) {
@@ -687,5 +689,5 @@ prediction_local = map(split(vic, by = "industry", drop = TRUE), function(dt) {
 })
 do.call(c, prediction_local)$score(msr("regr.rmse"))
 #> regr.rmse 
-#>  95.13893
+#>  95.38506
 ```

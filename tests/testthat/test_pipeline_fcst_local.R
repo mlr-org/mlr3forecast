@@ -1,9 +1,9 @@
 test_that("ppl(\"fcst.local\") wraps a graph between splitkey and unitekey", {
   task = make_date_major_panel_task()
-  fg = po("fcst.lags", lags = 1L) %>>% lrn("regr.featureless")
+  flrn = recursive_forecaster(lrn("regr.featureless"), lags = 1L)
   expect_error(pipeline_fcst_local(1), "converted to PipeOp")
-  expect_error(pipeline_fcst_local(fg, key = ""), "at least 1 characters")
-  graph = ppl("fcst.local", recursive_forecaster(fg))
+  expect_error(pipeline_fcst_local(flrn, key = ""), "at least 1 characters")
+  graph = ppl("fcst.local", flrn)
   expect_class(graph, "Graph")
   expect_subset(c("fcst.splitkey", "fcst.unitekey"), graph$ids())
 
@@ -28,8 +28,8 @@ test_that("ppl(\"fcst.local\") composes with classical learners", {
 
 test_that("ppl(\"fcst.local\") passes key through to the united prediction", {
   task = make_date_major_panel_task()
-  fg = po("fcst.lags", lags = 1L) %>>% lrn("regr.featureless")
-  glrn = as_learner(ppl("fcst.local", recursive_forecaster(fg), key = "id"))
+  flrn = recursive_forecaster(lrn("regr.featureless"), lags = 1L)
+  glrn = as_learner(ppl("fcst.local", flrn, key = "id"))
   p = forecast(glrn$train(task), task, 3L)
   expect_identical(as.character(p$key$key), rep(c("a", "b"), each = 3L))
   expect_subset("id", names(as.data.table(p)))

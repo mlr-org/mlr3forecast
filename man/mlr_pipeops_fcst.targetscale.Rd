@@ -34,11 +34,11 @@ Default \code{FALSE}.
 
 \section{Limitations}{
 
-This PipeOp must not be placed \emph{inside} a \link{RecursiveForecaster} graph and is rejected at construction.
-Inside a \link{DirectForecaster} graph it works,
-but each horizon's model computes its own statistics from the rows it is trained on.
-Use it inside a plain \link[mlr3pipelines:GraphLearner]{mlr3pipelines::GraphLearner} via \code{ppl("targettrafo", ...)},
-or wrap the forecaster itself with \code{ppl("targettrafo", ...)} so all horizons share the same statistics.
+Inside the \code{learner} of a \link{Forecaster} such as \link{RecursiveForecaster} only the target of the learner is scaled,
+while lag and rolling features are still computed from the original target,
+and each horizon's model of a \link{DirectForecaster} computes its own statistics from the rows it is trained on.
+To scale the features as well, e.g. for a global model of series on different scales,
+wrap the forecaster itself with \code{ppl("targettrafo", ...)}.
 }
 
 \examples{

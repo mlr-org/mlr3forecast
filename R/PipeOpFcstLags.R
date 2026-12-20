@@ -4,15 +4,16 @@
 #' @description
 #' Creates lagged versions of the target variable as new feature columns.
 #'
-#' At train time the first rows of each series have no history for the requested lags. These
-#' incomplete rows are dropped (the autoregressive-fit convention), so the base learner never sees
-#' `NA` lags. A keyed series shorter than the largest lag is dropped entirely, with a warning.
+#' The lag `k` of a row is the target of the row `k` steps of the task's frequency earlier in the same series,
+#' looked up among the rows the PipeOp receives.
+#' It is `NA` where the PipeOp did not receive that row,
+#' i.e., for the first rows of each series and after a gap in the series.
+#' No rows are dropped.
 #'
-#' At predict time lags are computed from the full series history,
-#' using the lags stored in the state at train time.
-#'
-#' Like every PipeOp with the `"fcst_iterative"` property, it implements `$shift()` and `$lookback`,
-#' which move its features further into the past and report how much history they need.
+#' Training and prediction work the same way, using the lags stored in the state at train time.
+#' To forecast with lags, pass this PipeOp as `features` to a [Forecaster] such as [RecursiveForecaster],
+#' which supplies the history of each series at predict time and drops the incomplete rows at train time.
+#' A forecaster reads `$lookback` to pass on no more history than the features need.
 #'
 #' @section Parameters:
 #' The parameters are the parameters inherited from [mlr3pipelines::PipeOpTaskPreproc],
@@ -56,68 +57,40 @@ PipeOpFcstLags = R6Class(
         can_subset_cols = FALSE,
         tags = "fcst"
       )
-      self$properties = union(self$properties, "fcst_iterative")
-    },
-
-    #' @description
-    #' Shifts the features `k` steps further into the past by adding `k` to every lag.
-    #' Shifting by `h - 1` makes the features for horizon `h` use only values observed at the forecast origin.
-    #' @param k (`integer(1)`)\cr
-    #'   Number of steps to shift by.
-    #' @return `self` (invisibly).
-    shift = function(k) {
-      k = assert_count(k, coerce = TRUE)
-      self$param_set$values$lags = as.integer(self$param_set$values$lags) + k
-      invisible(self)
     }
   ),
 
   active = list(
     #' @field lookback (`integer(1)`)\cr
-    #' Number of past observations of a series the features need, i.e., the largest lag.
+    #' Number of steps before a row that its features reach back, i.e., the largest lag.
     #' Read-only.
     lookback = function(rhs) {
       assert_ro_binding(rhs)
-      as.integer(max(self$param_set$values$lags))
+      as.integer(max(self$state$lags %??% self$param_set$values$lags))
     }
   ),
 
   private = list(
     .train_task = function(task) {
-      pk = task$backend$primary_key
-      dt = task$backend$data(
-        rows = task$row_ids,
-        cols = c(pk, task$target_names, task$col_roles$key, task$col_roles$order)
-      )
-      lags = self$param_set$get_values(tags = "train")$lags
-      self$state = list(lags = lags)
-      lag_cols = private$.lags(task, dt, lags)
-      kept = fcst_drop_incomplete(dt, lag_cols, task$col_roles$key)
-      task$filter(kept[[pk]])$cbind(kept[, c(pk, lag_cols), with = FALSE])
+      self$state = list(lags = as.integer(self$param_set$get_values(tags = "train")$lags))
+      private$.lags(task)
     },
 
     .predict_task = function(task) {
-      key_cols = task$col_roles$key
-      order_cols = task$col_roles$order
-      full = task$backend$data(rows = task$backend$rownames, cols = c(task$target_names, key_cols, order_cols))
-      lag_cols = private$.lags(task, full, self$state$lags)
-      active = task$data(cols = c(key_cols, order_cols))
-      active_lags = full[active, on = c(key_cols, order_cols), lag_cols, with = FALSE]
-      task$cbind(active_lags)
+      private$.lags(task)
     },
 
-    .lags = function(task, dt, lags) {
+    .lags = function(task) {
       target = task$target_names
-      key_cols = task$col_roles$key
-      set(dt, j = target, value = as.numeric(dt[[target]]))
+      lags = self$state$lags
       lag_cols = sprintf("%s_lag_%i", target, lags)
-      setorderv(dt, c(key_cols, task$col_roles$order))
+      dt = fcst_grid_data(task)
       dt[,
-        (lag_cols) := shift(target, lags),
-        by = key_cols,
-        env = list(target = target, lags = lags, key_cols = I(key_cols))
+        (lag_cols) := shift(as.numeric(target), lags),
+        by = "..series",
+        env = list(target = target, lags = lags)
       ]
-      lag_cols
+      fcst_cbind_grid(task, dt, lag_cols)
     }
   )
 )

@@ -111,6 +111,23 @@ LearnerRegrOffset = R6::R6Class(
   )
 )
 
+# learner that predicts the value of one of its features
+LearnerRegrEcho = R6::R6Class(
+  "LearnerRegrEcho",
+  inherit = LearnerRegr,
+  public = list(
+    initialize = function(feature) {
+      private$.feature = feature
+      super$initialize("regr.echo", feature_types = c("integer", "numeric", "Date"), properties = "missings")
+    }
+  ),
+  private = list(
+    .feature = NULL,
+    .train = function(task) list(n = task$nrow),
+    .predict = function(task) list(response = as.numeric(task$data(cols = private$.feature)[[1L]]))
+  )
+)
+
 make_offset_task = function() {
   data = data.table(t = 1:40, off = as.numeric(1:40), y = 1:40 + sin(1:40))
   task = as_task_fcst(data, target = "y", order = "t")

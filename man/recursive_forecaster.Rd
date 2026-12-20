@@ -7,42 +7,44 @@
 recursive_forecaster(
   learner,
   lags = NULL,
+  features = NULL,
   id = NULL,
   param_vals = list(),
-  predict_type = NULL,
-  clone_graph = TRUE
+  predict_type = NULL
 )
 }
 \arguments{
 \item{learner}{(\link[mlr3:Learner]{mlr3::Learner} | \link[mlr3pipelines:Graph]{mlr3pipelines::Graph} | \link[mlr3pipelines:PipeOp]{mlr3pipelines::PipeOp})\cr
-A regression learner (when \code{lags} is provided) or a graph/PipeOp.}
+The regression learner to fit, or a graph ending in one.}
 
 \item{lags}{(\code{integer()} | \code{NULL})\cr
-The lag values to use for creating lag features. If provided, \code{learner} is wrapped with
-\code{po("fcst.lags", lags = lags)}. If \code{NULL}, \code{learner} must be a \link[mlr3pipelines:Graph]{mlr3pipelines::Graph} or \link[mlr3pipelines:PipeOp]{mlr3pipelines::PipeOp}.}
+Lags of the target to use as features.
+Shortcut that adds \code{po("fcst.lags", lags = lags)} in front of \code{features}.}
+
+\item{features}{(\link[mlr3pipelines:Graph]{mlr3pipelines::Graph} | \link[mlr3pipelines:PipeOp]{mlr3pipelines::PipeOp} | \code{NULL})\cr
+PipeOps that derive features from the history of each series, e.g. \link{mlr_pipeops_fcst.rolling}.}
 
 \item{id}{(\code{character(1)} | \code{NULL})\cr
-Identifier, default \code{NULL}, which uses the id of \code{learner} with the suffix \code{".recursive"}.}
+Identifier for the new instance.
+Defaults to the id of \code{learner} with the forecasting strategy as suffix, e.g. \code{"regr.rpart.recursive"}.}
 
 \item{param_vals}{(named \code{list()})\cr
-List of hyperparameter settings.}
+Hyperparameter settings, overwriting those of \code{features} and \code{learner}.}
 
 \item{predict_type}{(\code{character(1)} | \code{NULL})\cr
-The predict type, default \code{NULL}.}
-
-\item{clone_graph}{(\code{logical(1)})\cr
-Whether to clone the graph, default \code{TRUE}.}
+Predict type. Defaults to the predict type of \code{learner}.}
 }
 \value{
 \link{RecursiveForecaster}.
 }
 \description{
-Function to create a \link{RecursiveForecaster} object. This is the recommended way to construct a recursive forecaster.
+Function to create a \link{RecursiveForecaster} object.
+This is the recommended way to construct a recursive forecaster.
 It is a thin wrapper around \code{RecursiveForecaster$new()}.
 
-A recursive forecaster trains a single regression model and forecasts iteratively one step ahead, feeding each
-prediction back as a lag/rolling feature for the next step. For the direct strategy (one model per horizon) see
-\code{\link[=direct_forecaster]{direct_forecaster()}}.
+A recursive forecaster trains a single regression model and forecasts iteratively one step ahead,
+feeding each prediction back into the features of the next step, e.g. the lags of the target.
+For the direct strategy (one model per horizon) see \code{\link[=direct_forecaster]{direct_forecaster()}}.
 }
 \examples{
 \dontshow{if (mlr3misc::require_namespaces("rpart", quietly = TRUE)) withAutoprint(\{ # examplesIf}
@@ -51,13 +53,15 @@ library(mlr3pipelines)
 task = tsk("airpassengers")
 split = partition(task, ratio = 0.8)
 
-# simple: wrap a regression learner with lag features
+# wrap a regression learner with lag features
 flrn = recursive_forecaster(lrn("regr.rpart"), lags = 1:3)
 flrn$train(task, split$train)
 flrn$predict(task, split$test)
 
-# graph: custom preprocessing pipeline
-graph = po("fcst.lags", lags = 1:3) \%>>\% lrn("regr.rpart")
-flrn = recursive_forecaster(graph)
+# lag and rolling features
+features = po("fcst.lags", lags = 1:3) \%>>\% po("fcst.rolling", window_sizes = 6L)
+flrn = recursive_forecaster(lrn("regr.rpart"), features = features)
+flrn$train(task, split$train)
+flrn$predict(task, split$test)
 \dontshow{\}) # examplesIf}
 }

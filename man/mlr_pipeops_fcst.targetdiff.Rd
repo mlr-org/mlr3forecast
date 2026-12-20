@@ -23,9 +23,10 @@ Lag to difference at. Default \code{1L}.
 
 \section{Limitations}{
 
-This PipeOp must not be placed \emph{inside} a \link{RecursiveForecaster} or \link{DirectForecaster} graph and is rejected at
-construction. Use it inside a plain \link[mlr3pipelines:GraphLearner]{mlr3pipelines::GraphLearner} via \code{ppl("targettrafo", ...)}, or wrap the
-forecaster itself with \code{ppl("targettrafo", ...)} so all horizons are inverted together.
+This PipeOp must not be placed inside the \code{learner} of a \link{Forecaster} such as \link{RecursiveForecaster} or
+\link{DirectForecaster} and is rejected at construction.
+Use it inside a plain \link[mlr3pipelines:GraphLearner]{mlr3pipelines::GraphLearner} via \code{ppl("targettrafo", ...)},
+or wrap the forecaster itself with \code{ppl("targettrafo", ...)} so all horizons are inverted together.
 
 Quantile predictions cannot be inverted and are dropped, only the response is inverted.
 }

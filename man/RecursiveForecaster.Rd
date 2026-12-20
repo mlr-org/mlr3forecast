@@ -4,36 +4,20 @@
 \alias{RecursiveForecaster}
 \title{Recursive Forecast Learner}
 \description{
-A \link[mlr3pipelines:GraphLearner]{mlr3pipelines::GraphLearner} for iterative one-step-ahead forecasting: a single model is fit,
-then applied recursively, feeding each prediction back as a lag/rolling feature for the next step.
+A \link{Forecaster} for iterative one-step-ahead forecasting:
+a single learner is fitted to predict the next step,
+then applied recursively, feeding each prediction back into the features of the next step.
 
-Can be constructed in two ways:
-\itemize{
-\item \strong{Simple}: \code{RecursiveForecaster$new(learner, lags = 1:3)} -- internally builds
-\code{po("fcst.lags", lags = lags) \%>>\% learner}.
-\item \strong{Graph}: \code{RecursiveForecaster$new(graph)} -- takes an arbitrary \link[mlr3pipelines:Graph]{mlr3pipelines::Graph} or
-\link[mlr3pipelines:PipeOp]{mlr3pipelines::PipeOp}.
+The learner is fitted on the features that \code{features} derives from the history of each series,
+most commonly lags of the target via \code{lags}.
+See \link{Forecaster} for how \code{features} and \code{learner} work together,
+which rows get fitted values, and how to use target transformations.
 }
+\section{Rows to forecast}{
 
-All fields and methods of \link[mlr3pipelines:GraphLearner]{mlr3pipelines::GraphLearner} are available, e.g. \verb{$graph}, \verb{$graph_model},
-\verb{$base_learner()}, \verb{$importance()}, \verb{$validate}, and \verb{$internal_valid_scores}.
-}
-\section{Target transformations}{
-
-A target transformation (e.g. \link{mlr_pipeops_fcst.targetdiff}, \link[mlr3pipelines:PipeOpTargetMutate]{mlr3pipelines::PipeOpTargetMutate})
-must \emph{wrap} the forecaster, not be placed \emph{inside} its graph.
-Wrap it with \link[mlr3pipelines:ppl]{mlr3pipelines::ppl}\code{("targettrafo")} so the whole series is transformed once up front,
-the recursion runs entirely on the transformed scale, and predictions are inverted once at the end:
-
-\if{html}{\out{<div class="sourceCode r">}}\preformatted{flrn = as_learner(ppl("targettrafo",
-  graph = RecursiveForecaster$new(lrn("regr.rpart"), lags = 1:12),
-  trafo_pipeop = po("fcst.targetdiff", lag = 1L)
-))
-flrn$train(task, split$train)
-flrn$predict(task, split$test)  # predictions are on the original scale
-}\if{html}{\out{</div>}}
-
-Placing a \link[mlr3pipelines:PipeOpTargetTrafo]{mlr3pipelines::PipeOpTargetTrafo} \emph{inside} the graph is not supported and is rejected at construction.
+Each prediction needs the predictions of the steps before it.
+Steps between the last observation and a row to forecast that are missing from the task are filled in,
+which is only possible if the task has no features apart from the order and key columns.
 }
 
 \section{Prediction uncertainty}{
@@ -45,14 +29,8 @@ For calibrated multi-step intervals, prefer \link{DirectForecaster}.
 
 \section{Validation and internal tuning}{
 
-If the wrapped graph contains a learner with the \code{"validation"} property,
-the forecaster supports validation and internal tuning as well.
-Configure it with \code{\link[=set_validate.RecursiveForecaster]{set_validate.RecursiveForecaster()}}, which sets the forecaster's \verb{$validate} field
-and routes the validation data to the graph's base learner.
-A numeric ratio is split chronologically per key (via \code{\link[mlr3:partition]{partition()}}),
-so the validation set is always the most recent fraction of each series.
-Note that the validation scores measure one-step-ahead (teacher-forced) accuracy,
-not recursive multi-step accuracy.
+If \code{learner} has the \code{"validation"} property, the forecaster supports validation and internal tuning as well.
+Configure it with \code{\link[=set_validate.Forecaster]{set_validate.Forecaster()}}.
 }
 
 \examples{
@@ -65,49 +43,34 @@ split = partition(task, ratio = 0.8)
 flrn$train(task, split$train)
 flrn$predict(task, split$test)
 
-# graph: custom preprocessing pipeline
-graph = po("fcst.lags", lags = 1:3) \%>>\% lrn("regr.rpart")
-flrn = RecursiveForecaster$new(graph)
+# lag and rolling features
+features = po("fcst.lags", lags = 1:3) \%>>\% po("fcst.rolling", window_sizes = 6L)
+flrn = RecursiveForecaster$new(lrn("regr.rpart"), features = features)
 flrn$train(task, split$train)
 flrn$predict(task, split$test)
 \dontshow{\}) # examplesIf}
 }
 \section{Super classes}{
-\code{\link[mlr3:Learner]{mlr3::Learner}} -> \code{\link[mlr3pipelines:GraphLearner]{mlr3pipelines::GraphLearner}} -> \code{RecursiveForecaster}
+\code{\link[mlr3:Learner]{mlr3::Learner}} -> \code{\link[mlr3forecast:Forecaster]{Forecaster}} -> \code{RecursiveForecaster}
 }
 \section{Active bindings}{
   \if{html}{\out{<div class="r6-active-bindings">}}
   \describe{
-    \item{\code{learner}}{(\link[mlr3:Learner]{mlr3::Learner})\cr
-The untrained base regression learner of the graph.
-Use \verb{$base_learner()} for a copy holding the trained model.}
-
     \item{\code{parallel_predict}}{(\code{logical(1)})\cr
-Always \code{FALSE}.
-Parallel prediction splits the test rows into chunks,
-but each step of a recursive forecast needs the predictions of all steps before it.
-Setting it to \code{TRUE} raises an error.}
+Always \code{FALSE}, because each step needs the predictions of the steps before it.}
 
-    \item{\code{quantiles}}{(\code{numeric()})\cr
-Numeric vector of probabilities to be used while predicting quantiles.
-Elements must be between 0 and 1, not missing and provided in ascending order.
-If only one quantile is provided, it is used as response.
-Otherwise, set \verb{$quantile_response} to specify the response quantile.
-Set to \code{NULL} to reset both \verb{$quantiles} and \verb{$quantile_response}.}
+    \item{\code{validate}}{(\code{numeric(1)} | \code{"predefined"} | \code{"test"} | \code{NULL})\cr
+How to construct the internal validation data, see \link[mlr3:Learner]{mlr3::Learner}.
+Configure it with \code{\link[=set_validate.Forecaster]{set_validate.Forecaster()}}, which also routes the validation data to \code{learner}.
+Can only be set if \code{learner} supports validation.}
 
-    \item{\code{quantile_response}}{(\code{numeric(1)})\cr
-The quantile to be used as response.}
-
-    \item{\code{graph_model}}{(\link[mlr3pipelines:Graph]{mlr3pipelines::Graph})\cr
-\link[mlr3pipelines:Graph]{mlr3pipelines::Graph} that is being wrapped.
-This \link[mlr3pipelines:Graph]{mlr3pipelines::Graph} contains a trained state after \verb{$train()}.
+    \item{\code{internal_valid_scores}}{(named \code{list()} | \code{NULL})\cr
+The internal validation scores of \code{learner}, \code{NULL} if there are none.
 Read-only.}
 
-    \item{\code{native_model}}{(any)\cr
-The fitted model.}
-
-    \item{\code{lags}}{(\code{integer()} | \code{NULL})\cr
-The lags of the first \link{PipeOpFcstLags} in the graph, or \code{NULL} if there is none.}
+    \item{\code{internal_tuned_values}}{(named \code{list()} | \code{NULL})\cr
+The internally tuned hyperparameter values of \code{learner}, \code{NULL} if there are none.
+Read-only.}
   }
   \if{html}{\out{</div>}}
 }
@@ -115,13 +78,12 @@ The lags of the first \link{PipeOpFcstLags} in the graph, or \code{NULL} if ther
 \subsection{Public methods}{
   \itemize{
     \item \href{#method-RecursiveForecaster-initialize}{\code{RecursiveForecaster$new()}}
-    \item \href{#method-RecursiveForecaster-predict_newdata_fast}{\code{RecursiveForecaster$predict_newdata_fast()}}
-    \item \href{#method-RecursiveForecaster-print}{\code{RecursiveForecaster$print()}}
     \item \href{#method-RecursiveForecaster-clone}{\code{RecursiveForecaster$clone()}}
   }
 }
 \if{html}{\out{<details><summary>Inherited methods</summary>
 <ul>
+  <li><span class="pkg-link" data-pkg="mlr3" data-topic="Learner" data-id="base_learner"><a href='../../mlr3/html/Learner.html#method-Learner-base_learner'><code>mlr3::Learner$base_learner()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="mlr3" data-topic="Learner" data-id="configure"><a href='../../mlr3/html/Learner.html#method-Learner-configure'><code>mlr3::Learner$configure()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="mlr3" data-topic="Learner" data-id="encapsulate"><a href='../../mlr3/html/Learner.html#method-Learner-encapsulate'><code>mlr3::Learner$encapsulate()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="mlr3" data-topic="Learner" data-id="format"><a href='../../mlr3/html/Learner.html#method-Learner-format'><code>mlr3::Learner$format()</code></a></span></li>
@@ -130,15 +92,13 @@ The lags of the first \link{PipeOpFcstLags} in the graph, or \code{NULL} if ther
   <li><span class="pkg-link" data-pkg="mlr3" data-topic="Learner" data-id="predict_newdata"><a href='../../mlr3/html/Learner.html#method-Learner-predict_newdata'><code>mlr3::Learner$predict_newdata()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="mlr3" data-topic="Learner" data-id="reset"><a href='../../mlr3/html/Learner.html#method-Learner-reset'><code>mlr3::Learner$reset()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="mlr3" data-topic="Learner" data-id="train"><a href='../../mlr3/html/Learner.html#method-Learner-train'><code>mlr3::Learner$train()</code></a></span></li>
-  <li><span class="pkg-link" data-pkg="mlr3pipelines" data-topic="GraphLearner" data-id="base_learner"><a href='../../mlr3pipelines/html/GraphLearner.html#method-GraphLearner-base_learner'><code>mlr3pipelines::GraphLearner$base_learner()</code></a></span></li>
-  <li><span class="pkg-link" data-pkg="mlr3pipelines" data-topic="GraphLearner" data-id="ids"><a href='../../mlr3pipelines/html/GraphLearner.html#method-GraphLearner-ids'><code>mlr3pipelines::GraphLearner$ids()</code></a></span></li>
-  <li><span class="pkg-link" data-pkg="mlr3pipelines" data-topic="GraphLearner" data-id="importance"><a href='../../mlr3pipelines/html/GraphLearner.html#method-GraphLearner-importance'><code>mlr3pipelines::GraphLearner$importance()</code></a></span></li>
-  <li><span class="pkg-link" data-pkg="mlr3pipelines" data-topic="GraphLearner" data-id="loglik"><a href='../../mlr3pipelines/html/GraphLearner.html#method-GraphLearner-loglik'><code>mlr3pipelines::GraphLearner$loglik()</code></a></span></li>
-  <li><span class="pkg-link" data-pkg="mlr3pipelines" data-topic="GraphLearner" data-id="marshal"><a href='../../mlr3pipelines/html/GraphLearner.html#method-GraphLearner-marshal'><code>mlr3pipelines::GraphLearner$marshal()</code></a></span></li>
-  <li><span class="pkg-link" data-pkg="mlr3pipelines" data-topic="GraphLearner" data-id="oob_error"><a href='../../mlr3pipelines/html/GraphLearner.html#method-GraphLearner-oob_error'><code>mlr3pipelines::GraphLearner$oob_error()</code></a></span></li>
-  <li><span class="pkg-link" data-pkg="mlr3pipelines" data-topic="GraphLearner" data-id="plot"><a href='../../mlr3pipelines/html/GraphLearner.html#method-GraphLearner-plot'><code>mlr3pipelines::GraphLearner$plot()</code></a></span></li>
-  <li><span class="pkg-link" data-pkg="mlr3pipelines" data-topic="GraphLearner" data-id="selected_features"><a href='../../mlr3pipelines/html/GraphLearner.html#method-GraphLearner-selected_features'><code>mlr3pipelines::GraphLearner$selected_features()</code></a></span></li>
-  <li><span class="pkg-link" data-pkg="mlr3pipelines" data-topic="GraphLearner" data-id="unmarshal"><a href='../../mlr3pipelines/html/GraphLearner.html#method-GraphLearner-unmarshal'><code>mlr3pipelines::GraphLearner$unmarshal()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="mlr3forecast" data-topic="Forecaster" data-id="importance"><a href='../../mlr3forecast/html/Forecaster.html#method-Forecaster-importance'><code>Forecaster$importance()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="mlr3forecast" data-topic="Forecaster" data-id="marshal"><a href='../../mlr3forecast/html/Forecaster.html#method-Forecaster-marshal'><code>Forecaster$marshal()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="mlr3forecast" data-topic="Forecaster" data-id="oob_error"><a href='../../mlr3forecast/html/Forecaster.html#method-Forecaster-oob_error'><code>Forecaster$oob_error()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="mlr3forecast" data-topic="Forecaster" data-id="predict_newdata_fast"><a href='../../mlr3forecast/html/Forecaster.html#method-Forecaster-predict_newdata_fast'><code>Forecaster$predict_newdata_fast()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="mlr3forecast" data-topic="Forecaster" data-id="print"><a href='../../mlr3forecast/html/Forecaster.html#method-Forecaster-print'><code>Forecaster$print()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="mlr3forecast" data-topic="Forecaster" data-id="selected_features"><a href='../../mlr3forecast/html/Forecaster.html#method-Forecaster-selected_features'><code>Forecaster$selected_features()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="mlr3forecast" data-topic="Forecaster" data-id="unmarshal"><a href='../../mlr3forecast/html/Forecaster.html#method-Forecaster-unmarshal'><code>Forecaster$unmarshal()</code></a></span></li>
 </ul>
 </details>}}
 \if{html}{\out{<hr>}}
@@ -151,10 +111,10 @@ The lags of the first \link{PipeOpFcstLags} in the graph, or \code{NULL} if ther
     \preformatted{RecursiveForecaster$new(
   learner,
   lags = NULL,
+  features = NULL,
   id = NULL,
   param_vals = list(),
-  predict_type = NULL,
-  clone_graph = TRUE
+  predict_type = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -162,59 +122,19 @@ The lags of the first \link{PipeOpFcstLags} in the graph, or \code{NULL} if ther
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{learner}}{(\link[mlr3:Learner]{mlr3::Learner} | \link[mlr3pipelines:Graph]{mlr3pipelines::Graph} | \link[mlr3pipelines:PipeOp]{mlr3pipelines::PipeOp})\cr
-A regression learner (when \code{lags} is provided) or a graph/PipeOp.}
+The regression learner to fit, or a graph ending in one.}
       \item{\code{lags}}{(\code{integer()} | \code{NULL})\cr
-The lag values to use for creating lag features.
-If provided, \code{learner} is wrapped with \code{po("fcst.lags", lags = lags)}.
-If \code{NULL}, \code{learner} must be a \link[mlr3pipelines:Graph]{mlr3pipelines::Graph} or \link[mlr3pipelines:PipeOp]{mlr3pipelines::PipeOp}.}
+Lags of the target to use as features.
+Shortcut that adds \code{po("fcst.lags", lags = lags)} in front of \code{features}.}
+      \item{\code{features}}{(\link[mlr3pipelines:Graph]{mlr3pipelines::Graph} | \link[mlr3pipelines:PipeOp]{mlr3pipelines::PipeOp} | \code{NULL})\cr
+PipeOps that derive features from the history of each series, e.g. \link{mlr_pipeops_fcst.rolling}.}
       \item{\code{id}}{(\code{character(1)} | \code{NULL})\cr
-Identifier, default \code{NULL}, which uses the id of \code{learner} with the suffix \code{".recursive"}.}
+Identifier for the new instance.
+Defaults to the id of \code{learner} with the forecasting strategy as suffix, e.g. \code{"regr.rpart.recursive"}.}
       \item{\code{param_vals}}{(named \code{list()})\cr
-List of hyperparameter settings.}
+Hyperparameter settings, overwriting those of \code{features} and \code{learner}.}
       \item{\code{predict_type}}{(\code{character(1)} | \code{NULL})\cr
-The predict type, default \code{NULL}.}
-      \item{\code{clone_graph}}{(\code{logical(1)})\cr
-Whether to clone the graph, default \code{TRUE}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-RecursiveForecaster-predict_newdata_fast"></a>}}
-\if{latex}{\out{\hypertarget{method-RecursiveForecaster-predict_newdata_fast}{}}}
-\subsection{\code{RecursiveForecaster$predict_newdata_fast()}}{
-  Not supported, the inherited \link[mlr3pipelines:GraphLearner]{mlr3pipelines::GraphLearner} method handles only regression and classification.
-Use \verb{$predict_newdata()} or \code{\link[=forecast]{forecast()}} instead.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{RecursiveForecaster$predict_newdata_fast(newdata, task = NULL)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{newdata}}{(ignored).}
-      \item{\code{task}}{(ignored).}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-RecursiveForecaster-print"></a>}}
-\if{latex}{\out{\hypertarget{method-RecursiveForecaster-print}{}}}
-\subsection{\code{RecursiveForecaster$print()}}{
-  Printer.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{RecursiveForecaster$print(...)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{...}}{(ignored).}
+Predict type. Defaults to the predict type of \code{learner}.}
     }
     \if{html}{\out{</div>}}
   }

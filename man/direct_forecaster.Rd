@@ -8,49 +8,49 @@ direct_forecaster(
   learner,
   lags = NULL,
   horizons,
+  features = NULL,
   id = NULL,
   param_vals = list(),
-  predict_type = NULL,
-  clone_graph = TRUE
+  predict_type = NULL
 )
 }
 \arguments{
 \item{learner}{(\link[mlr3:Learner]{mlr3::Learner} | \link[mlr3pipelines:Graph]{mlr3pipelines::Graph} | \link[mlr3pipelines:PipeOp]{mlr3pipelines::PipeOp})\cr
-A regression learner or a graph/PipeOp.
-The model for horizon \code{h} shifts the graph's lag and rolling features \code{h - 1} steps into the past.}
+The regression learner to fit, or a graph ending in one.}
 
 \item{lags}{(\code{integer()} | \code{NULL})\cr
-The base lag values.
-If provided, \code{po("fcst.lags", lags = lags)} is added in front of \code{learner},
-and its parameter \code{fcst.lags.lags} can be tuned via \link[mlr3tuning:AutoTuner]{mlr3tuning::AutoTuner}.
-If \code{NULL}, the graph should contain its own lag or rolling features.}
+Lags of the target to use as features.
+Shortcut that adds \code{po("fcst.lags", lags = lags)} in front of \code{features}.}
 
 \item{horizons}{(\code{integer()})\cr
-Either a single integer \code{H} (expanded to \code{1:H}) or an integer vector of specific horizons. One model is trained
-per horizon.}
+Either a single integer \code{H} (expanded to \code{1:H}) or an integer vector of specific horizons.
+One learner is fitted per horizon.}
+
+\item{features}{(\link[mlr3pipelines:Graph]{mlr3pipelines::Graph} | \link[mlr3pipelines:PipeOp]{mlr3pipelines::PipeOp} | \code{NULL})\cr
+PipeOps that derive features from the history of each series, e.g. \link{mlr_pipeops_fcst.rolling}.}
 
 \item{id}{(\code{character(1)} | \code{NULL})\cr
-Identifier, default \code{NULL}, which uses the id of \code{learner} with the suffix \code{".direct"}.}
+Identifier for the new instance.
+Defaults to the id of \code{learner} with the forecasting strategy as suffix, e.g. \code{"regr.rpart.recursive"}.}
 
 \item{param_vals}{(named \code{list()})\cr
-Hyperparameter values applied to every horizon model. Per-horizon hyperparameters are not currently supported.}
+Hyperparameter settings, overwriting those of \code{features} and \code{learner}.}
 
 \item{predict_type}{(\code{character(1)} | \code{NULL})\cr
-The predict type, default \code{NULL}.}
-
-\item{clone_graph}{(\code{logical(1)})\cr
-Whether to clone the graph, default \code{TRUE}.
-If \code{lags} is provided, a new graph is built in any case.}
+Predict type. Defaults to the predict type of \code{learner}.}
 }
 \value{
 \link{DirectForecaster}.
 }
 \description{
-Function to create a \link{DirectForecaster} object. This is the recommended way to construct a direct forecaster. It is a
-thin wrapper around \code{DirectForecaster$new()}.
+Function to create a \link{DirectForecaster} object.
+This is the recommended way to construct a direct forecaster.
+It is a thin wrapper around \code{DirectForecaster$new()}.
 
-A direct forecaster trains a separate regression model per forecast horizon, so predictions never feed back into one
-another (no error accumulation). For the recursive strategy (a single iterated model) see \code{\link[=recursive_forecaster]{recursive_forecaster()}}.
+A direct forecaster trains a separate regression model per forecast horizon,
+so predictions never feed back into one another (no error accumulation).
+The same hyperparameters are used for every horizon.
+For the recursive strategy (a single iterated model) see \code{\link[=recursive_forecaster]{recursive_forecaster()}}.
 }
 \examples{
 \dontshow{if (mlr3misc::require_namespaces("rpart", quietly = TRUE)) withAutoprint(\{ # examplesIf}
@@ -64,10 +64,10 @@ flrn = direct_forecaster(lrn("regr.rpart"), lags = 1:3, horizons = length(split$
 flrn$train(task, split$train)
 flrn$predict(task, split$test)
 
-# graph: the same graph also works with recursive_forecaster()
-graph = po("fcst.lags", lags = 1:3) \%>>\%
-  po("fcst.rolling", window_sizes = 6L) \%>>\%
-  lrn("regr.rpart")
-flrn = direct_forecaster(graph, horizons = length(split$test))
+# lag and rolling features
+features = po("fcst.lags", lags = 1:3) \%>>\% po("fcst.rolling", window_sizes = 6L)
+flrn = direct_forecaster(lrn("regr.rpart"), horizons = length(split$test), features = features)
+flrn$train(task, split$train)
+flrn$predict(task, split$test)
 \dontshow{\}) # examplesIf}
 }

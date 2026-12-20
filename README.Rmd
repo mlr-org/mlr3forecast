@@ -203,7 +203,10 @@ flrn = recursive_forecaster(learner, lags = 1:12)$train(task)
 newdata = generate_newdata(task, 12L)
 prediction = flrn$predict_newdata(newdata, task)
 prediction
-prediction = flrn$predict(task, 140:144)
+
+# hold out the last year
+flrn$train(task, 1:132)
+prediction = flrn$predict(task, 133:144)
 prediction
 prediction$score(msr("regr.rmse"))
 
@@ -236,49 +239,42 @@ flrn$predict(task, 133:144)$score(msr("regr.rmse"))
 
 #### Feature engineering
 
-Lag features can be combined with other transformations using mlr3pipelines:
+A forecaster has two parts that can both be built with mlr3pipelines.
+`features` holds the pipe operators that derive features from the history of
+each series, such as `po("fcst.lags")` and `po("fcst.rolling")`, and `lags` is
+a shortcut for the former. `learner` is the regression learner, optionally
+with further preprocessing in front of it, e.g. date features:
 
 ```{r}
 library(mlr3pipelines)
 
 task = tsk("airpassengers")
 task$set_col_roles("month", add = "feature")
-graph = po("fcst.lags", lags = 1:12) %>>%
-  po(
-    "datefeatures",
-    param_vals = list(
-      week_of_year = FALSE,
-      day_of_year = FALSE,
-      day_of_month = FALSE,
-      day_of_week = FALSE
-    )
-  ) %>>%
+features = po("fcst.lags", lags = 1:12) %>>%
+  po("fcst.rolling", funs = c("mean", "sd"), window_sizes = c(3L, 12L))
+learner = po(
+  "datefeatures",
+  param_vals = list(
+    week_of_year = FALSE,
+    day_of_year = FALSE,
+    day_of_month = FALSE,
+    day_of_week = FALSE
+  )
+) %>>%
   lrn("regr.ranger")
-flrn = recursive_forecaster(graph)$train(task)
-prediction = flrn$predict(task, 142:144)
+flrn = recursive_forecaster(learner, features = features)$train(task, 1:132)
+prediction = flrn$predict(task, 133:144)
 prediction$score(msr("regr.rmse"))
 ```
 
 Use `selector_fcst_lags()` to apply transformations only to the lag features,
-e.g. log-transforming lags while leaving date features untouched:
+e.g. log-transforming the lags:
 
 ```{r}
-task = tsk("airpassengers")
-task$set_col_roles("month", add = "feature")
-graph = po("fcst.lags", lags = 1:12) %>>%
-  po("colapply", applicator = log, affect_columns = selector_fcst_lags()) %>>%
-  po(
-    "datefeatures",
-    param_vals = list(
-      week_of_year = FALSE,
-      day_of_year = FALSE,
-      day_of_month = FALSE,
-      day_of_week = FALSE
-    )
-  ) %>>%
-  lrn("regr.ranger")
-flrn = recursive_forecaster(graph)$train(task)
-prediction = flrn$predict(task, 142:144)
+features = po("fcst.lags", lags = 1:12) %>>%
+  po("colapply", applicator = log, affect_columns = selector_fcst_lags())
+flrn = recursive_forecaster(learner, features = features)$train(task, 1:132)
+prediction = flrn$predict(task, 133:144)
 prediction$score(msr("regr.rmse"))
 ```
 
@@ -290,20 +286,20 @@ predictions are automatically inverted back to the original scale:
 
 ```{r}
 task = tsk("airpassengers")
-graph = po("fcst.lags", lags = 1:12) %>>% lrn("regr.ranger")
 pipeline = ppl(
   "targettrafo",
-  graph = recursive_forecaster(graph),
+  graph = recursive_forecaster(lrn("regr.ranger"), lags = 1:12),
   targetmutate.trafo = function(x) log(x),
   targetmutate.inverter = function(x) list(response = exp(x$response))
 )
-learner = as_learner(pipeline)$train(task)
-prediction = learner$predict(task, 142:144)
+learner = as_learner(pipeline)$train(task, 1:132)
+prediction = learner$predict(task, 133:144)
 prediction$score(msr("regr.rmse"))
 ```
 
-Ready-made `po("fcst.targetboxcox")` and `po("fcst.targetdiff")` pipeops are
-also available for Box-Cox transformation and differencing.
+Ready-made `po("fcst.targetboxcox")`, `po("fcst.targetdiff")`, and
+`po("fcst.targetscale")` pipeops are also available for Box-Cox
+transformation, differencing, and scaling each series.
 
 #### Exogenous covariates
 
@@ -317,10 +313,9 @@ library(mlr3pipelines)
 
 task = tsk("electricity")
 task$set_col_roles("date", add = "feature")
-graph = po("fcst.lags", lags = 1:3) %>>%
-  po("datefeatures", param_vals = list(year = FALSE)) %>>%
+learner = po("datefeatures", param_vals = list(year = FALSE)) %>>%
   lrn("regr.ranger")
-flrn = recursive_forecaster(graph)$train(task)
+flrn = recursive_forecaster(learner, lags = 1:3)$train(task)
 
 max_date = task$data()[.N, date]
 newdata = data.table(
@@ -413,11 +408,11 @@ at = auto_tuner(
   measure = msr("regr.rmse"),
   term_evals = 4
 )
-at$train(task)
+at$train(task, 1:132)
 at$tuning_result[, .(regr.ranger.mtry.ratio, regr.ranger.num.trees, regr.rmse)]
 
 # the AutoTuner is itself a learner: predict with the best configuration
-at$predict(task, 142:144)$score(msr("regr.rmse"))
+at$predict(task, 133:144)$score(msr("regr.rmse"))
 ```
 
 Classical forecasters tune the same way:
@@ -455,21 +450,19 @@ setorder(dt, state, month)
 task = as_task_fcst(dt, id = "aus_livestock", target = "count", order = "month", key = "state", freq = "month")
 task$set_col_roles("month", add = "feature")
 
-graph = po("fcst.lags", lags = 1:12) %>>%
-  po(
-    "datefeatures",
-    param_vals = list(
-      week_of_year = FALSE,
-      day_of_week = FALSE,
-      day_of_month = FALSE,
-      day_of_year = FALSE
-    )
-  ) %>>%
+learner = po(
+  "datefeatures",
+  param_vals = list(
+    week_of_year = FALSE,
+    day_of_week = FALSE,
+    day_of_month = FALSE,
+    day_of_year = FALSE
+  )
+) %>>%
   lrn("regr.ranger")
 
-flrn = recursive_forecaster(graph)$train(task)
-prediction = flrn$predict(task, 4460:4464)
-prediction$score(msr("regr.rmse"))
+flrn = recursive_forecaster(learner, lags = 1:12)$train(task)
+forecast(flrn, task, 3L)
 
 resampling = rsmp("fcst.holdout", ratio = 0.9)
 rr = resample(task, flrn, resampling)

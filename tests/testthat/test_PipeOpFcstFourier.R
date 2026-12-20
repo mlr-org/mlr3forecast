@@ -1,7 +1,3 @@
-test_that("PipeOpFcstFourier is not iterative", {
-  expect_disjunct("fcst_iterative", po("fcst.fourier")$properties)
-})
-
 test_that("PipeOpFcstFourier basic train/predict on airpassengers", {
   task = tsk("airpassengers")
   po = po("fcst.fourier", period = 12, K = 3L)

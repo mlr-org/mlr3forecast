@@ -5,17 +5,21 @@
 \alias{PipeOpFcstRolling}
 \title{Create Rolling Window Features of Target Variable}
 \description{
-Creates rolling-window summary statistics of the target variable as new feature columns. The window ends at position
-\code{t - lag} (exclusive of the current and \code{lag - 1} most recent values) and has size \code{window_size}. Use \code{window_size = Inf} for an expanding window that grows to include all history up to \code{t - lag}.
+Creates rolling-window summary statistics of the target variable as new feature columns.
+The window ends \code{lag} steps of the task's frequency before the row and spans \code{window_size} steps,
+so it never includes the row itself.
+Use \code{window_size = Inf} for an expanding window that covers the whole series up to \code{lag} steps before the row.
 
-At train time rows whose window has insufficient history are \code{NA} and are dropped, matching
-\link{PipeOpFcstLags}. Predict keeps all rows.
+The windows are taken from the rows the PipeOp receives.
+A feature is \code{NA} where its window reaches beyond these rows or contains a missing value,
+i.e., for the first rows of each series and after a gap in the series.
+No rows are dropped.
 
-At predict time rolling features are computed from the full series history,
-using the \code{funs}, \code{window_sizes}, and \code{lag} stored in the state at train time.
-
-Like every PipeOp with the \code{"fcst_iterative"} property, it implements \verb{$shift()} and \verb{$lookback},
-which move its features further into the past and report how much history they need.
+Training and prediction work the same way, using the \code{funs}, \code{window_sizes}, and \code{lag} stored in the state at train
+time.
+To forecast with rolling features, pass this PipeOp as \code{features} to a \link{Forecaster} such as \link{RecursiveForecaster},
+which supplies the history of each series at predict time and drops the incomplete rows at train time.
+A forecaster reads \verb{$lookback} to pass on no more history than the features need.
 }
 \section{Parameters}{
 
@@ -26,9 +30,9 @@ as well as the following parameters:
 Aggregation functions. Subset of \code{c("mean", "median", "sd", "min", "max", "sum")}. Default \code{"mean"}.
 \item \code{window_sizes} :: \code{numeric()}\cr
 Window sizes. Every combination of \code{funs} and \code{window_sizes} produces one output column. Finite sizes must be
-whole numbers. \code{Inf} requests an expanding window (all history up to \code{t - lag}). Default \code{3L}.
+whole numbers. \code{Inf} requests an expanding window. Default \code{3L}.
 \item \code{lag} :: \code{integer(1)}\cr
-Minimum lag before the window starts. Must be \verb{>= 1} to avoid leakage. Default \code{1L}.
+Number of steps between the row and the end of its window. Must be \verb{>= 1} to avoid leakage. Default \code{1L}.
 }
 }
 
@@ -46,7 +50,7 @@ new_task$head()
   \if{html}{\out{<div class="r6-active-bindings">}}
   \describe{
     \item{\code{lookback}}{(\code{numeric(1)})\cr
-Number of past observations of a series the features need, i.e., \code{lag + max(window_sizes) - 1}.
+Number of steps before a row that its features reach back, i.e., \code{lag + max(window_sizes) - 1}.
 \code{Inf} for an expanding window.
 Read-only.}
   }
@@ -56,7 +60,6 @@ Read-only.}
 \subsection{Public methods}{
   \itemize{
     \item \href{#method-PipeOpFcstRolling-initialize}{\code{PipeOpFcstRolling$new()}}
-    \item \href{#method-PipeOpFcstRolling-shift}{\code{PipeOpFcstRolling$shift()}}
     \item \href{#method-PipeOpFcstRolling-clone}{\code{PipeOpFcstRolling$clone()}}
   }
 }
@@ -88,30 +91,6 @@ List of hyperparameter settings, overwriting the hyperparameter settings that wo
 otherwise be set during construction. Default \code{list()}.}
     }
     \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-PipeOpFcstRolling-shift"></a>}}
-\if{latex}{\out{\hypertarget{method-PipeOpFcstRolling-shift}{}}}
-\subsection{\code{PipeOpFcstRolling$shift()}}{
-  Shifts the features \code{k} steps further into the past by adding \code{k} to \code{lag}.
-Shifting by \code{h - 1} makes the features for horizon \code{h} use only values observed at the forecast origin.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{PipeOpFcstRolling$shift(k)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{k}}{(\code{integer(1)})\cr
-Number of steps to shift by.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    \code{self} (invisibly).
   }
 }
 

@@ -1,33 +1,38 @@
-test_that("PipeOpFcstRolling declares fcst_iterative property", {
-  expect_subset("fcst_iterative", po("fcst.rolling")$properties)
-})
-
-test_that("PipeOpFcstRolling shift adds k to lag", {
-  task = tsk("airpassengers")
-  op = po("fcst.rolling", window_sizes = c(3L, 7L), lag = 2L)
-  expect_invisible(op$shift(0L))
-  expect_identical(op$param_set$values$lag, 2L)
-  op$shift(3L)
-  expect_identical(op$param_set$values$lag, 5L)
-  expected = po("fcst.rolling", window_sizes = c(3L, 7L), lag = 5L)$train(list(task))[[1L]]$data()
-  expect_identical(op$train(list(task))[[1L]]$data(), expected)
-  expect_error(op$shift(-1L))
-})
-
-test_that("PipeOpFcstRolling lookback is exactly the history a row needs", {
-  task = tsk("airpassengers")
+test_that("PipeOpFcstRolling lookback covers the lag and the largest window", {
   op = po("fcst.rolling", funs = c("mean", "max"), window_sizes = c(3L, 7L), lag = 2L)
   expect_identical(op$lookback, 8)
-  expect_error({
-    op$lookback = 1L
-  }, "read-only")
+  expect_error(
+    {
+      op$lookback = 1L
+    },
+    "read-only"
+  )
   expect_identical(po("fcst.rolling", window_sizes = c(3, Inf))$lookback, Inf)
 
-  n = task$nrow
-  full = op$train(list(task))[[1L]]$data()
-  last = op$train(list(task$clone()$filter(seq(n - op$lookback, n))))[[1L]]$data()
-  expect_identical(last, full[nrow(full)])
-  expect_error(op$train(list(task$clone()$filter(seq(n - op$lookback + 1L, n)))), "too short")
+  op$train(list(tsk("airpassengers")))
+  op$param_set$values$lag = 5L
+  expect_identical(op$lookback, 8)
+})
+
+test_that("PipeOpFcstRolling keeps all rows and leaves incomplete windows missing", {
+  task = tsk("airpassengers")
+  y = task$truth()
+  op = po("fcst.rolling", funs = "mean", window_sizes = 3L, lag = 2L)
+  out = op$train(list(task))[[1L]]
+  expect_identical(out$row_ids, task$row_ids)
+  expected = c(rep(NA, 4L), map_dbl(5:144, function(t) mean(y[(t - 4L):(t - 2L)])))
+  expect_equal(out$data(cols = "passengers_roll_mean_3")[[1L]], expected)
+
+  # predict only sees the rows it receives
+  out = op$predict(list(task$clone()$filter(139:144)))[[1L]]
+  expect_equal(out$data(cols = "passengers_roll_mean_3")[[1L]], c(rep(NA, 4L), expected[143:144]))
+})
+
+test_that("PipeOpFcstRolling leaves windows across a gap missing", {
+  data = data.table(t = 1:10, y = as.numeric(1:10))
+  task = as_task_fcst(data[-5L], target = "y", order = "t", freq = 1L)
+  out = po("fcst.rolling", funs = "sum", window_sizes = 2L)$train(list(task))[[1L]]$data()
+  expect_identical(out$y_roll_sum_2, c(NA, NA, 3, 5, NA, NA, 13, 15, 17))
 })
 
 test_that("PipeOpFcstRolling basic train/predict on airpassengers", {
@@ -37,7 +42,7 @@ test_that("PipeOpFcstRolling basic train/predict on airpassengers", {
   out = po$train(list(task))[[1L]]
   expected = c("passengers_roll_mean_3", "passengers_roll_mean_12", "passengers_roll_sd_3", "passengers_roll_sd_12")
   expect_subset(expected, out$feature_names)
-  expect_identical(out$nrow, task$nrow - 12L)
+  expect_identical(out$nrow, task$nrow)
 
   pred = po$predict(list(task))[[1L]]
   expect_subset(expected, pred$feature_names)
@@ -59,7 +64,7 @@ test_that("PipeOpFcstRolling works with keyed task", {
 
   out = po$train(list(task))[[1L]]
   expect_true(any(endsWith(out$feature_names, "_roll_mean_3")))
-  expect_lt(out$nrow, task$nrow)
+  expect_identical(out$nrow, task$nrow)
 })
 
 test_that("PipeOpFcstRolling aligns train features on date-major keyed task", {
@@ -70,7 +75,6 @@ test_that("PipeOpFcstRolling aligns train features on date-major keyed task", {
   full = task$data(cols = c("id", "date", "y"))
   setorderv(full, c("id", "date"))
   full[, y_roll_mean_2 := frollmean(shift(y), 2L), by = id]
-  full = full[!is.na(y_roll_mean_2)]
   expect_identical(res$y_roll_mean_2, full$y_roll_mean_2)
   expect_identical(res$y, full$y)
 })
@@ -82,7 +86,7 @@ test_that("PipeOpFcstRolling supports expanding windows via Inf", {
 
   y = task$truth()
   expected = map_dbl(seq_along(y), function(t) if (t == 1L) NA_real_ else mean(y[seq_len(t - 1L)]))
-  expect_equal(out$data(cols = "passengers_roll_mean_expanding")[[1L]], expected[-1L])
+  expect_equal(out$data(cols = "passengers_roll_mean_expanding")[[1L]], expected)
 })
 
 test_that("PipeOpFcstRolling expanding min/max yield NA, not infinite, for empty windows", {

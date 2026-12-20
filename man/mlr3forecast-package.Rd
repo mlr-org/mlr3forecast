@@ -31,11 +31,11 @@ Useful links:
 
 }
 \author{
-\strong{Maintainer}: Maximilian Mücke \email{muecke.maximilian@gmail.com} (\href{https://orcid.org/0009-0000-9432-9795}{ORCID})
+\strong{Maintainer}: Maximilian M<U+00FC>cke \email{muecke.maximilian@gmail.com} (\href{https://orcid.org/0009-0000-9432-9795}{ORCID})
 
 Authors:
 \itemize{
-  \item Maximilian Mücke \email{muecke.maximilian@gmail.com} (\href{https://orcid.org/0009-0000-9432-9795}{ORCID})
+  \item Maximilian M<U+00FC>cke \email{muecke.maximilian@gmail.com} (\href{https://orcid.org/0009-0000-9432-9795}{ORCID})
   \item Marc Becker \email{marcbecker@posteo.de} (\href{https://orcid.org/0000-0002-8115-0400}{ORCID})
   \item Bernd Bischl \email{bernd.bischl@gmail.com} (\href{https://orcid.org/0000-0001-6002-6980}{ORCID})
 }

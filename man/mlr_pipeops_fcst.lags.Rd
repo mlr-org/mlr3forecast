@@ -7,15 +7,16 @@
 \description{
 Creates lagged versions of the target variable as new feature columns.
 
-At train time the first rows of each series have no history for the requested lags. These
-incomplete rows are dropped (the autoregressive-fit convention), so the base learner never sees
-\code{NA} lags. A keyed series shorter than the largest lag is dropped entirely, with a warning.
+The lag \code{k} of a row is the target of the row \code{k} steps of the task's frequency earlier in the same series,
+looked up among the rows the PipeOp receives.
+It is \code{NA} where the PipeOp did not receive that row,
+i.e., for the first rows of each series and after a gap in the series.
+No rows are dropped.
 
-At predict time lags are computed from the full series history,
-using the lags stored in the state at train time.
-
-Like every PipeOp with the \code{"fcst_iterative"} property, it implements \verb{$shift()} and \verb{$lookback},
-which move its features further into the past and report how much history they need.
+Training and prediction work the same way, using the lags stored in the state at train time.
+To forecast with lags, pass this PipeOp as \code{features} to a \link{Forecaster} such as \link{RecursiveForecaster},
+which supplies the history of each series at predict time and drops the incomplete rows at train time.
+A forecaster reads \verb{$lookback} to pass on no more history than the features need.
 }
 \section{Parameters}{
 
@@ -41,7 +42,7 @@ new_task$head()
   \if{html}{\out{<div class="r6-active-bindings">}}
   \describe{
     \item{\code{lookback}}{(\code{integer(1)})\cr
-Number of past observations of a series the features need, i.e., the largest lag.
+Number of steps before a row that its features reach back, i.e., the largest lag.
 Read-only.}
   }
   \if{html}{\out{</div>}}
@@ -50,7 +51,6 @@ Read-only.}
 \subsection{Public methods}{
   \itemize{
     \item \href{#method-PipeOpFcstLags-initialize}{\code{PipeOpFcstLags$new()}}
-    \item \href{#method-PipeOpFcstLags-shift}{\code{PipeOpFcstLags$shift()}}
     \item \href{#method-PipeOpFcstLags-clone}{\code{PipeOpFcstLags$clone()}}
   }
 }
@@ -82,30 +82,6 @@ List of hyperparameter settings, overwriting the hyperparameter settings that wo
 otherwise be set during construction. Default \code{list()}.}
     }
     \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-PipeOpFcstLags-shift"></a>}}
-\if{latex}{\out{\hypertarget{method-PipeOpFcstLags-shift}{}}}
-\subsection{\code{PipeOpFcstLags$shift()}}{
-  Shifts the features \code{k} steps further into the past by adding \code{k} to every lag.
-Shifting by \code{h - 1} makes the features for horizon \code{h} use only values observed at the forecast origin.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{PipeOpFcstLags$shift(k)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{k}}{(\code{integer(1)})\cr
-Number of steps to shift by.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    \code{self} (invisibly).
   }
 }
 

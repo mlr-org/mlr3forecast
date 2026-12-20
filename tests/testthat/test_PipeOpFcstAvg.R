@@ -54,10 +54,9 @@ test_that("PipeOpFcstAvg preserves keys for multi-series tasks", {
   )
   dt[, series := as.factor(series)]
   task = as_task_fcst(dt, target = "y", order = "t", key = "series", freq = "day")
-  fg = po("fcst.lags", lags = 1:3) %>>% lrn("regr.featureless")
   graph = gunion(list(
-    po("learner", recursive_forecaster(fg), id = "f1"),
-    po("learner", recursive_forecaster(fg, lags = 1:2), id = "f2")
+    po("learner", recursive_forecaster(lrn("regr.featureless"), lags = 1:3), id = "f1"),
+    po("learner", recursive_forecaster(lrn("regr.featureless"), lags = 1:2), id = "f2")
   )) %>>%
     po("fcst.avg")
 

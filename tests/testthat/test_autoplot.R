@@ -140,8 +140,8 @@ test_that("autoplot.PredictionFcst errors without a time index and without task"
 test_that("autoplot.PredictionFcst overlays history for united local-model predictions", {
   skip_if_not_installed("ggplot2")
   task = make_date_major_panel_task()
-  fg = po("fcst.lags", lags = 1L) %>>% lrn("regr.featureless")
-  glrn = as_learner(po("fcst.splitkey") %>>% po("learner", recursive_forecaster(fg)) %>>% po("fcst.unitekey"))
+  flrn = recursive_forecaster(lrn("regr.featureless"), lags = 1L)
+  glrn = as_learner(po("fcst.splitkey") %>>% po("learner", flrn) %>>% po("fcst.unitekey"))
   p = forecast(glrn$train(task), task, 3L)
 
   # the united prediction carries the generic key column, the history labels are derived from the task keys
@@ -154,8 +154,8 @@ test_that("autoplot.PredictionFcst overlays history for united local-model predi
 test_that("autoplot.PredictionFcst matches history to deduplicated key labels", {
   skip_if_not_installed("ggplot2")
   task = make_colon_key_panel_task()
-  fg = po("fcst.lags", lags = 1L) %>>% lrn("regr.featureless")
-  glrn = as_learner(po("fcst.splitkey") %>>% po("learner", recursive_forecaster(fg)) %>>% po("fcst.unitekey"))
+  flrn = recursive_forecaster(lrn("regr.featureless"), lags = 1L)
+  glrn = as_learner(po("fcst.splitkey") %>>% po("learner", flrn) %>>% po("fcst.unitekey"))
   p = forecast(glrn$train(task), task, 3L)
 
   g = ggplot2::autoplot(p, task = task)

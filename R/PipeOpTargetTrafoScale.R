@@ -26,11 +26,11 @@
 #'   Default `FALSE`.
 #'
 #' @section Limitations:
-#' This PipeOp must not be placed *inside* a [RecursiveForecaster] graph and is rejected at construction.
-#' Inside a [DirectForecaster] graph it works,
-#' but each horizon's model computes its own statistics from the rows it is trained on.
-#' Use it inside a plain [mlr3pipelines::GraphLearner] via `ppl("targettrafo", ...)`,
-#' or wrap the forecaster itself with `ppl("targettrafo", ...)` so all horizons share the same statistics.
+#' Inside the `learner` of a [Forecaster] such as [RecursiveForecaster] only the target of the learner is scaled,
+#' while lag and rolling features are still computed from the original target,
+#' and each horizon's model of a [DirectForecaster] computes its own statistics from the rows it is trained on.
+#' To scale the features as well, e.g. for a global model of series on different scales,
+#' wrap the forecaster itself with `ppl("targettrafo", ...)`.
 #'
 #' @export
 #' @examples

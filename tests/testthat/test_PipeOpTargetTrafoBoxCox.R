@@ -126,16 +126,16 @@ test_that("targetboxcox inverts quantile predictions without a response attribut
   expect_all_true(q[, 1L] <= q[, 2L])
 })
 
-test_that("targetboxcox + fcst.lags + learner trains and predicts inside a graph", {
+test_that("targetboxcox wraps a RecursiveForecaster", {
   skip_if_not_installed("forecast")
   task = tsk("airpassengers")
-  inner = po("fcst.lags", lags = 1:3) %>>% lrn("regr.rpart")
+  inner = recursive_forecaster(lrn("regr.rpart"), lags = 1:3)
   graph = ppl("targettrafo", graph = inner, trafo_pipeop = po("fcst.targetboxcox"))
 
   split = partition(task, ratio = 0.8)
   glrn = as_learner(graph)
-  glrn$train(task$clone()$filter(split$train))
-  expect_no_error(glrn$predict(task$clone()$filter(split$test)))
+  glrn$train(task, split$train)
+  expect_prediction(glrn$predict(task, split$test))
 })
 
 test_that("targetboxcox estimates a separate lambda per series", {

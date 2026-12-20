@@ -30,7 +30,6 @@ mlr3forecast_task_properties = c("ordered", "keys")
 mlr3forecast_pipeops = new.env(parent = emptyenv())
 mlr3forecast_graphs = new.env(parent = emptyenv())
 mlr3forecast_pipeop_tags = "fcst"
-mlr3forecast_pipeop_properties = "fcst_iterative"
 
 named_union = function(x, y) set_names(union(x, y), union(names(x), names(y)))
 
@@ -97,7 +96,6 @@ register_mlr3pipelines = function(...) {
   mlr_graphs = utils::getFromNamespace("mlr_graphs", ns = "mlr3pipelines")
   iwalk(as.list(mlr3forecast_graphs), function(constructor, name) mlr_graphs$add(name, constructor))
   mlr_reflections$pipeops$valid_tags = union(mlr_reflections$pipeops$valid_tags, mlr3forecast_pipeop_tags)
-  mlr_reflections$pipeops$properties = union(mlr_reflections$pipeops$properties, mlr3forecast_pipeop_properties)
 }
 
 .onLoad = function(libname, pkgname) {
@@ -137,7 +135,6 @@ register_mlr3pipelines = function(...) {
     names(mlr3forecast_task_print_col_roles)
   )
   mlr_reflections$pipeops$valid_tags = setdiff(mlr_reflections$pipeops$valid_tags, mlr3forecast_pipeop_tags)
-  mlr_reflections$pipeops$properties = setdiff(mlr_reflections$pipeops$properties, mlr3forecast_pipeop_properties)
   mlr_reflections$loaded_packages = setdiff(mlr_reflections$loaded_packages, "mlr3forecast")
 }
 

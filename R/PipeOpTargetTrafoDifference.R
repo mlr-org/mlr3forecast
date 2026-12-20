@@ -15,9 +15,10 @@
 #'   Lag to difference at. Default `1L`.
 #'
 #' @section Limitations:
-#' This PipeOp must not be placed *inside* a [RecursiveForecaster] or [DirectForecaster] graph and is rejected at
-#' construction. Use it inside a plain [mlr3pipelines::GraphLearner] via `ppl("targettrafo", ...)`, or wrap the
-#' forecaster itself with `ppl("targettrafo", ...)` so all horizons are inverted together.
+#' This PipeOp must not be placed inside the `learner` of a [Forecaster] such as [RecursiveForecaster] or
+#' [DirectForecaster] and is rejected at construction.
+#' Use it inside a plain [mlr3pipelines::GraphLearner] via `ppl("targettrafo", ...)`,
+#' or wrap the forecaster itself with `ppl("targettrafo", ...)` so all horizons are inverted together.
 #'
 #' Quantile predictions cannot be inverted and are dropped, only the response is inverted.
 #'

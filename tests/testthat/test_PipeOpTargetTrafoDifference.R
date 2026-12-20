@@ -49,17 +49,17 @@ test_that("targetdiff predicts and inverts with the lag it was trained with", {
   expect_identical(out_predict$fun(list(prediction))[[1L]]$response, as.numeric(task$truth()))
 })
 
-test_that("targetdiff + fcst.lags + learner trains and predicts inside a graph", {
+test_that("targetdiff wraps a RecursiveForecaster", {
   skip_if_not_installed("rpart")
 
   task = tsk("airpassengers")
-  inner = po("fcst.lags", lags = 1:3) %>>% lrn("regr.rpart")
+  inner = recursive_forecaster(lrn("regr.rpart"), lags = 1:3)
   graph = ppl("targettrafo", graph = inner, trafo_pipeop = po("fcst.targetdiff", lag = 1L))
 
   split = partition(task, ratio = 0.8)
   glrn = as_learner(graph)
-  glrn$train(task$clone()$filter(split$train))
-  expect_no_error(glrn$predict(task$clone()$filter(split$test)))
+  glrn$train(task, split$train)
+  expect_prediction(glrn$predict(task, split$test))
 })
 
 test_that("targetdiff round-trips on a keyed task", {

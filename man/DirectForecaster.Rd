@@ -4,35 +4,31 @@
 \alias{DirectForecaster}
 \title{Direct Multi-Step Forecast Learner}
 \description{
-Trains a separate model for each forecast horizon.
+A \link{Forecaster} that fits a separate learner for each forecast horizon.
 Unlike \link{RecursiveForecaster}, predictions do not feed back into subsequent steps (no error accumulation).
 
-Can be constructed in two ways, like \link{RecursiveForecaster}:
-\itemize{
-\item \strong{Simple}: \code{DirectForecaster$new(learner, lags = 1:3, horizons = 12)} -- internally builds
-\code{po("fcst.lags", lags = lags) \%>>\% learner}.
-\item \strong{Graph}: \code{DirectForecaster$new(graph, horizons = 12)} -- takes a \link[mlr3pipelines:Graph]{mlr3pipelines::Graph} or
-\link[mlr3pipelines:PipeOp]{mlr3pipelines::PipeOp} that creates its own lag or rolling features,
-so the same graph works with both forecasters.
+The features that \code{features} derives from the history of each series, e.g. lags of the target via \code{lags},
+describe the series up to the forecast origin.
+The learner for horizon \code{h} is fitted to predict the target \code{h} steps after the origin from these features.
+For example, lags \code{1:3} are the lags \code{h:(h + 2)} of the target of the learner for horizon \code{h},
+so at predict time only observed values are needed.
+All other features, e.g. those created in the graph of \code{learner}, are those of the row to predict.
+See \link{Forecaster} for how \code{features} and \code{learner} work together and how to use target transformations.
 }
-}
-\section{Iterative features}{
+\section{Rows to predict}{
 
-The model for horizon \code{h} is trained on a copy of the graph in which every PipeOp with the \code{"fcst_iterative"}
-property, e.g. \link{PipeOpFcstLags} or \link{PipeOpFcstRolling}, is shifted \code{h - 1} steps into the past via its \verb{$shift()}
-method.
-For example, base lags \code{1:3} become lags \code{h:(h + 2)}, so at prediction time only observed values are needed.
-Tune the base values via the PipeOp's parameters, e.g. \code{fcst.lags.lags}.
-Only the last \verb{$lookback} observations of each series are kept for prediction,
-or all of them for an expanding window.
-At predict time the graph is evaluated with the trained state of each horizon,
-so iterative PipeOps must store the settings their predict step needs in their state.
+Rows that follow the last observation of their series are predicted by the learner for their horizon,
+so they must lie within the trained \code{horizons}.
+Rows the learners were fitted on get the fitted values of the learner for the smallest horizon.
 }
 
-\section{Wrapped learner}{
+\section{Fitted learners}{
 
-\verb{$graph} is the wrapped graph and \verb{$base_learner()} its base learner, like for \link{RecursiveForecaster}.
-Both are the untrained templates shared by all horizons, the trained graph of each horizon is in \verb{$graph_model}.
+\verb{$learner} is the untrained learner shared by all horizons.
+The model stores one fitted learner per horizon, named \code{h1}, \code{h2}, etc.,
+and \verb{$native_model}, \verb{$importance()}, \verb{$selected_features()}, and \verb{$oob_error()} return one result for each.
+Since these do not match what mlr3 expects of the corresponding properties,
+the forecaster does not have them and supports neither validation nor internal tuning.
 }
 
 \examples{
@@ -43,73 +39,28 @@ library(mlr3pipelines)
 task = tsk("airpassengers")
 split = partition(task, ratio = 0.8)
 
-# simple: one model per horizon
+# one model per horizon
 flrn = DirectForecaster$new(lrn("regr.rpart"), lags = 1:3, horizons = length(split$test))
 flrn$train(task, split$train)
 flrn$predict(task, split$test)
 
-# graph: lag and rolling features, shifted per horizon
-graph = po("fcst.lags", lags = 1:3) \%>>\%
-  po("fcst.rolling", window_sizes = 6L) \%>>\%
-  lrn("regr.rpart")
-flrn = DirectForecaster$new(graph, horizons = length(split$test))
+# lag and rolling features
+features = po("fcst.lags", lags = 1:3) \%>>\% po("fcst.rolling", window_sizes = 6L)
+flrn = DirectForecaster$new(lrn("regr.rpart"), horizons = length(split$test), features = features)
 flrn$train(task, split$train)
 flrn$predict(task, split$test)
 }
 \dontshow{\}) # examplesIf}
 }
-\section{Super class}{
-\code{\link[mlr3:Learner]{mlr3::Learner}} -> \code{DirectForecaster}
+\section{Super classes}{
+\code{\link[mlr3:Learner]{mlr3::Learner}} -> \code{\link[mlr3forecast:Forecaster]{Forecaster}} -> \code{DirectForecaster}
 }
 \section{Active bindings}{
   \if{html}{\out{<div class="r6-active-bindings">}}
   \describe{
-    \item{\code{learner}}{(\link[mlr3:Learner]{mlr3::Learner})\cr
-The untrained base regression learner of the graph, the same as \verb{$base_learner()}.}
-
-    \item{\code{graph}}{(\link[mlr3pipelines:Graph]{mlr3pipelines::Graph})\cr
-The wrapped graph, without the per-horizon shift.
-Read-only.}
-
-    \item{\code{quantiles}}{(\code{numeric()})\cr
-Numeric vector of probabilities to be used while predicting quantiles.
-Elements must be between 0 and 1, not missing and provided in ascending order.
-If only one quantile is provided, it is used as response.
-Otherwise, set \verb{$quantile_response} to specify the response quantile.
-Set to \code{NULL} to reset both \verb{$quantiles} and \verb{$quantile_response}.}
-
-    \item{\code{quantile_response}}{(\code{numeric(1)})\cr
-The quantile to be used as response.}
-
-    \item{\code{graph_model}}{(\link[mlr3pipelines:Graph]{mlr3pipelines::Graph} | named \code{list()})\cr
-\link[mlr3pipelines:Graph]{mlr3pipelines::Graph} that is being wrapped. After \verb{$train()}, a named list with one trained
-\link[mlr3pipelines:Graph]{mlr3pipelines::Graph} per horizon (\code{h1}, \code{h2}, ...). Read-only.}
-
-    \item{\code{native_model}}{(named \code{list()})\cr
-The fitted models.}
-
-    \item{\code{lags}}{(\code{integer()} | \code{NULL})\cr
-The lags of the first \link{PipeOpFcstLags} in the graph, which the model for horizon \code{h} shifts by \code{h - 1},
-or \code{NULL} if there is none.}
-
     \item{\code{horizons}}{(\code{integer()})\cr
-The forecast horizons.}
-
-    \item{\code{param_set}}{(\link[paradox:ParamSet]{paradox::ParamSet})\cr
-Set of hyperparameters.}
-
-    \item{\code{hash}}{(\code{character(1)})\cr
-Hash (unique identifier) for this object.}
-
-    \item{\code{phash}}{(\code{character(1)})\cr
-Hash (unique identifier) for this partial object, excluding some components which are
-varied systematically during tuning (parameter values).}
-
-    \item{\code{marshaled}}{(\code{logical(1)})\cr
-Whether the learner's model is currently in marshaled form.}
-
-    \item{\code{predict_type}}{(\code{character(1)})\cr
-Stores the currently active predict type.}
+The horizons a learner is fitted for.
+Read-only.}
   }
   \if{html}{\out{</div>}}
 }
@@ -118,12 +69,6 @@ Stores the currently active predict type.}
   \itemize{
     \item \href{#method-DirectForecaster-initialize}{\code{DirectForecaster$new()}}
     \item \href{#method-DirectForecaster-print}{\code{DirectForecaster$print()}}
-    \item \href{#method-DirectForecaster-predict_newdata_fast}{\code{DirectForecaster$predict_newdata_fast()}}
-    \item \href{#method-DirectForecaster-marshal}{\code{DirectForecaster$marshal()}}
-    \item \href{#method-DirectForecaster-unmarshal}{\code{DirectForecaster$unmarshal()}}
-    \item \href{#method-DirectForecaster-importance}{\code{DirectForecaster$importance()}}
-    \item \href{#method-DirectForecaster-selected_features}{\code{DirectForecaster$selected_features()}}
-    \item \href{#method-DirectForecaster-oob_error}{\code{DirectForecaster$oob_error()}}
     \item \href{#method-DirectForecaster-clone}{\code{DirectForecaster$clone()}}
   }
 }
@@ -138,6 +83,12 @@ Stores the currently active predict type.}
   <li><span class="pkg-link" data-pkg="mlr3" data-topic="Learner" data-id="predict_newdata"><a href='../../mlr3/html/Learner.html#method-Learner-predict_newdata'><code>mlr3::Learner$predict_newdata()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="mlr3" data-topic="Learner" data-id="reset"><a href='../../mlr3/html/Learner.html#method-Learner-reset'><code>mlr3::Learner$reset()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="mlr3" data-topic="Learner" data-id="train"><a href='../../mlr3/html/Learner.html#method-Learner-train'><code>mlr3::Learner$train()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="mlr3forecast" data-topic="Forecaster" data-id="importance"><a href='../../mlr3forecast/html/Forecaster.html#method-Forecaster-importance'><code>Forecaster$importance()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="mlr3forecast" data-topic="Forecaster" data-id="marshal"><a href='../../mlr3forecast/html/Forecaster.html#method-Forecaster-marshal'><code>Forecaster$marshal()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="mlr3forecast" data-topic="Forecaster" data-id="oob_error"><a href='../../mlr3forecast/html/Forecaster.html#method-Forecaster-oob_error'><code>Forecaster$oob_error()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="mlr3forecast" data-topic="Forecaster" data-id="predict_newdata_fast"><a href='../../mlr3forecast/html/Forecaster.html#method-Forecaster-predict_newdata_fast'><code>Forecaster$predict_newdata_fast()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="mlr3forecast" data-topic="Forecaster" data-id="selected_features"><a href='../../mlr3forecast/html/Forecaster.html#method-Forecaster-selected_features'><code>Forecaster$selected_features()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="mlr3forecast" data-topic="Forecaster" data-id="unmarshal"><a href='../../mlr3forecast/html/Forecaster.html#method-Forecaster-unmarshal'><code>Forecaster$unmarshal()</code></a></span></li>
 </ul>
 </details>}}
 \if{html}{\out{<hr>}}
@@ -151,10 +102,10 @@ Stores the currently active predict type.}
   learner,
   lags = NULL,
   horizons,
+  features = NULL,
   id = NULL,
   param_vals = list(),
-  predict_type = NULL,
-  clone_graph = TRUE
+  predict_type = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -162,27 +113,22 @@ Stores the currently active predict type.}
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{learner}}{(\link[mlr3:Learner]{mlr3::Learner} | \link[mlr3pipelines:Graph]{mlr3pipelines::Graph} | \link[mlr3pipelines:PipeOp]{mlr3pipelines::PipeOp})\cr
-A regression learner or a graph/PipeOp.}
+The regression learner to fit, or a graph ending in one.}
       \item{\code{lags}}{(\code{integer()} | \code{NULL})\cr
-The base lag values.
-If provided, \code{po("fcst.lags", lags = lags)} is added in front of \code{learner},
-and its parameter \code{fcst.lags.lags} can be tuned via \link[mlr3tuning:AutoTuner]{mlr3tuning::AutoTuner}.
-If \code{NULL}, the graph should contain its own lag or rolling features.}
+Lags of the target to use as features.
+Shortcut that adds \code{po("fcst.lags", lags = lags)} in front of \code{features}.}
       \item{\code{horizons}}{(\code{integer()})\cr
 Either a single integer \code{H} (expanded to \code{1:H}) or an integer vector of specific horizons.
-One model is trained per horizon. At predict time each test row is routed to the model
-matching its step-distance from the end of training, so with specific horizons (e.g.
-\code{c(2L, 4L, 6L)}) the test set may only contain rows at those exact steps ahead.}
+One learner is fitted per horizon.}
+      \item{\code{features}}{(\link[mlr3pipelines:Graph]{mlr3pipelines::Graph} | \link[mlr3pipelines:PipeOp]{mlr3pipelines::PipeOp} | \code{NULL})\cr
+PipeOps that derive features from the history of each series, e.g. \link{mlr_pipeops_fcst.rolling}.}
       \item{\code{id}}{(\code{character(1)} | \code{NULL})\cr
-Identifier, default \code{NULL}, which uses the id of \code{learner} with the suffix \code{".direct"}.}
+Identifier for the new instance.
+Defaults to the id of \code{learner} with the forecasting strategy as suffix, e.g. \code{"regr.rpart.recursive"}.}
       \item{\code{param_vals}}{(named \code{list()})\cr
-Hyperparameter values applied to every horizon model. Per-horizon hyperparameters are not
-currently supported.}
+Hyperparameter settings, overwriting those of \code{features} and \code{learner}.}
       \item{\code{predict_type}}{(\code{character(1)} | \code{NULL})\cr
-The predict type, default \code{NULL}.}
-      \item{\code{clone_graph}}{(\code{logical(1)})\cr
-Whether to clone the graph, default \code{TRUE}.
-If \code{lags} is provided, a new graph is built in any case.}
+Predict type. Defaults to the predict type of \code{learner}.}
     }
     \if{html}{\out{</div>}}
   }
@@ -204,113 +150,6 @@ If \code{lags} is provided, a new graph is built in any case.}
       \item{\code{...}}{(ignored).}
     }
     \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-DirectForecaster-predict_newdata_fast"></a>}}
-\if{latex}{\out{\hypertarget{method-DirectForecaster-predict_newdata_fast}{}}}
-\subsection{\code{DirectForecaster$predict_newdata_fast()}}{
-  Not supported, use \verb{$predict_newdata()} or \code{\link[=forecast]{forecast()}} instead.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{DirectForecaster$predict_newdata_fast(newdata, task = NULL)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{newdata}}{(ignored).}
-      \item{\code{task}}{(ignored).}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-DirectForecaster-marshal"></a>}}
-\if{latex}{\out{\hypertarget{method-DirectForecaster-marshal}{}}}
-\subsection{\code{DirectForecaster$marshal()}}{
-  Marshal the learner's model.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{DirectForecaster$marshal(...)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{...}}{(any)\cr
-Additional arguments passed to \code{\link[mlr3:marshal_model]{mlr3::marshal_model()}}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-DirectForecaster-unmarshal"></a>}}
-\if{latex}{\out{\hypertarget{method-DirectForecaster-unmarshal}{}}}
-\subsection{\code{DirectForecaster$unmarshal()}}{
-  Unmarshal the learner's model.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{DirectForecaster$unmarshal(...)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{...}}{(any)\cr
-Additional arguments passed to \code{\link[mlr3:unmarshal_model]{mlr3::unmarshal_model()}}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-DirectForecaster-importance"></a>}}
-\if{latex}{\out{\hypertarget{method-DirectForecaster-importance}{}}}
-\subsection{\code{DirectForecaster$importance()}}{
-  The importance scores of the base learner of each horizon model, if it supports them.
-Unlike \link[mlr3:Learner]{mlr3::Learner}'s \verb{$importance()} this returns one vector per horizon, so the
-\code{"importance"} property is deliberately not advertised.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{DirectForecaster$importance()}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    Named \code{list()} of named \code{numeric()}, one element per horizon (\code{h1}, \code{h2}, ...).
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-DirectForecaster-selected_features"></a>}}
-\if{latex}{\out{\hypertarget{method-DirectForecaster-selected_features}{}}}
-\subsection{\code{DirectForecaster$selected_features()}}{
-  The selected features of the base learner of each horizon model, if it supports them.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{DirectForecaster$selected_features()}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    Named \code{list()} of \code{character()}, one element per horizon (\code{h1}, \code{h2}, ...).
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-DirectForecaster-oob_error"></a>}}
-\if{latex}{\out{\hypertarget{method-DirectForecaster-oob_error}{}}}
-\subsection{\code{DirectForecaster$oob_error()}}{
-  The out-of-bag error of the base learner of each horizon model, if it supports it.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{DirectForecaster$oob_error()}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    Named \code{list()} of \code{numeric(1)}, one element per horizon (\code{h1}, \code{h2}, ...).
   }
 }
 

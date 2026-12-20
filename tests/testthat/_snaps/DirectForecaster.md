@@ -1,13 +1,21 @@
-# DirectForecaster errors on fcst.targetdiff inside the graph
+# DirectForecaster errors when test extends past trained horizons
 
     Code
-      DirectForecaster$new(graph, lags = 1:3, horizons = 3)
+      learner$predict(task, split$test)
     Condition
       Error:
       ! 
-      x PipeOpTargetTrafoDifference inside a DirectForecaster graph is not supported
-        (found: 'fcst.targetdiff'): each horizon is inverted independently against
-        the training tail, which is wrong for horizons >= 2. Wrap the forecaster with
-        ppl("targettrafo") instead.
+      x 27 row(s) to predict are beyond the trained horizon (max 2 steps).
+      > Class: Mlr3ErrorInput
+
+# DirectForecaster routes specific (non-contiguous) horizons by step-distance
+
+    Code
+      learner$predict(task, 141L)
+    Condition
+      Error:
+      ! 
+      x The rows to predict require step(s) 3 which were not trained (horizons: 2, 4,
+        6).
       > Class: Mlr3ErrorInput
 

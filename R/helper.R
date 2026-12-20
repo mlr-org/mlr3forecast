@@ -91,7 +91,7 @@ set_graph_quantile_field = function(graph, field, value, id) {
 }
 
 graph_lags = function(graph) {
-  lag_po = detect(graph$pipeops, function(po) inherits(po, "PipeOpFcstLags"))
+  lag_po = detect(graph$pipeops, inherits, "PipeOpFcstLags")
   if (is.null(lag_po)) {
     return()
   }
@@ -103,20 +103,6 @@ error_predict_newdata_fast = function(learner) {
     "Learner '%s' does not support predict_newdata_fast(). Use predict_newdata() or forecast() instead.",
     learner$id
   )
-}
-
-fcst_step_task = function(data, target, order_cols, key_cols, freq, feature_names, offset_cols = character()) {
-  set(data, j = "..row_id", value = seq_row(data))
-  # rows that are never predicted, e.g. the future grid of the direct forecaster, have no offset
-  for (col in offset_cols) {
-    set(data, i = which(is.na(data[[col]])), j = col, value = 0)
-  }
-  backend = DataBackendDataTable$new(data, "..row_id")
-  task = as_task_fcst(backend, target = target, order = order_cols, key = key_cols, freq = freq)
-  # preserve training feature col_roles so PipeOpTaskPreproc's layout check passes
-  task$col_roles$feature = intersect(feature_names, names(data))
-  task$col_roles$offset = offset_cols
-  task
 }
 
 fcst_finalize_prediction = function(prediction, task, target, order_cols, key_cols) {
@@ -134,19 +120,6 @@ fcst_finalize_prediction = function(prediction, task, target, order_cols, key_co
   }
   prediction$data = insert_named(prediction$data, new_data)
   prediction
-}
-
-# the PipeOps with the "fcst_iterative" property, which must implement $shift() and $lookback
-fcst_iterative_pipeops = function(graph) {
-  pipeops = keep(graph$pipeops, function(po) "fcst_iterative" %chin% po$properties)
-  missing_protocol = names(discard(pipeops, function(po) all(c("shift", "lookback") %chin% names(po))))
-  if (length(missing_protocol) > 0L) {
-    error_input(
-      "PipeOps with the 'fcst_iterative' property must implement $shift() and $lookback, but %s do(es) not.",
-      str_collapse(missing_protocol, quote = "'")
-    )
-  }
-  pipeops
 }
 
 as_numeric_matrix = function(x) {

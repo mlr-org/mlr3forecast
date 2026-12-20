@@ -2,18 +2,21 @@
 #' @name mlr_pipeops_fcst.rolling
 #'
 #' @description
-#' Creates rolling-window summary statistics of the target variable as new feature columns. The window ends at position
-#' `t - lag` (exclusive of the current and `lag - 1` most recent values) and has size `window_size`. Use `window_size =
-#' Inf` for an expanding window that grows to include all history up to `t - lag`.
+#' Creates rolling-window summary statistics of the target variable as new feature columns.
+#' The window ends `lag` steps of the task's frequency before the row and spans `window_size` steps,
+#' so it never includes the row itself.
+#' Use `window_size = Inf` for an expanding window that covers the whole series up to `lag` steps before the row.
 #'
-#' At train time rows whose window has insufficient history are `NA` and are dropped, matching
-#' [PipeOpFcstLags]. Predict keeps all rows.
+#' The windows are taken from the rows the PipeOp receives.
+#' A feature is `NA` where its window reaches beyond these rows or contains a missing value,
+#' i.e., for the first rows of each series and after a gap in the series.
+#' No rows are dropped.
 #'
-#' At predict time rolling features are computed from the full series history,
-#' using the `funs`, `window_sizes`, and `lag` stored in the state at train time.
-#'
-#' Like every PipeOp with the `"fcst_iterative"` property, it implements `$shift()` and `$lookback`,
-#' which move its features further into the past and report how much history they need.
+#' Training and prediction work the same way, using the `funs`, `window_sizes`, and `lag` stored in the state at train
+#' time.
+#' To forecast with rolling features, pass this PipeOp as `features` to a [Forecaster] such as [RecursiveForecaster],
+#' which supplies the history of each series at predict time and drops the incomplete rows at train time.
+#' A forecaster reads `$lookback` to pass on no more history than the features need.
 #'
 #' @section Parameters:
 #' The parameters are the parameters inherited from [mlr3pipelines::PipeOpTaskPreproc],
@@ -22,9 +25,9 @@
 #'   Aggregation functions. Subset of `c("mean", "median", "sd", "min", "max", "sum")`. Default `"mean"`.
 #' * `window_sizes` :: `numeric()`\cr
 #'   Window sizes. Every combination of `funs` and `window_sizes` produces one output column. Finite sizes must be
-#'   whole numbers. `Inf` requests an expanding window (all history up to `t - lag`). Default `3L`.
+#'   whole numbers. `Inf` requests an expanding window. Default `3L`.
 #' * `lag` :: `integer(1)`\cr
-#'   Minimum lag before the window starts. Must be `>= 1` to avoid leakage. Default `1L`.
+#'   Number of steps between the row and the end of its window. Must be `>= 1` to avoid leakage. Default `1L`.
 #'
 #' @export
 #' @examples
@@ -79,63 +82,34 @@ PipeOpFcstRolling = R6Class(
         can_subset_cols = FALSE,
         tags = "fcst"
       )
-      self$properties = union(self$properties, "fcst_iterative")
-    },
-
-    #' @description
-    #' Shifts the features `k` steps further into the past by adding `k` to `lag`.
-    #' Shifting by `h - 1` makes the features for horizon `h` use only values observed at the forecast origin.
-    #' @param k (`integer(1)`)\cr
-    #'   Number of steps to shift by.
-    #' @return `self` (invisibly).
-    shift = function(k) {
-      k = assert_count(k, coerce = TRUE)
-      self$param_set$values$lag = self$param_set$values$lag + k
-      invisible(self)
     }
   ),
 
   active = list(
     #' @field lookback (`numeric(1)`)\cr
-    #' Number of past observations of a series the features need, i.e., `lag + max(window_sizes) - 1`.
+    #' Number of steps before a row that its features reach back, i.e., `lag + max(window_sizes) - 1`.
     #' `Inf` for an expanding window.
     #' Read-only.
     lookback = function(rhs) {
       assert_ro_binding(rhs)
-      pv = self$param_set$values
+      pv = self$state %??% self$param_set$values
       pv$lag + max(pv$window_sizes) - 1
     }
   ),
 
   private = list(
     .train_task = function(task) {
-      pk = task$backend$primary_key
-      dt = task$backend$data(
-        rows = task$row_ids,
-        cols = c(pk, task$target_names, task$col_roles$key, task$col_roles$order)
-      )
-      pv = self$param_set$get_values(tags = "train")
-      self$state = pv[c("funs", "window_sizes", "lag")]
-      roll_cols = private$.rolling(task, dt, self$state)
-      kept = fcst_drop_incomplete(dt, roll_cols, task$col_roles$key)
-      task$filter(kept[[pk]])$cbind(kept[, c(pk, roll_cols), with = FALSE])
+      self$state = self$param_set$get_values(tags = "train")[c("funs", "window_sizes", "lag")]
+      private$.rolling(task)
     },
 
     .predict_task = function(task) {
-      key_cols = task$col_roles$key
-      order_cols = task$col_roles$order
-      full = task$backend$data(rows = task$backend$rownames, cols = c(task$target_names, key_cols, order_cols))
-      roll_cols = private$.rolling(task, full, self$state)
-      active = task$data(cols = c(key_cols, order_cols))
-      active_rolls = full[active, on = c(key_cols, order_cols), roll_cols, with = FALSE]
-      task$cbind(active_rolls)
+      private$.rolling(task)
     },
 
-    .rolling = function(task, dt, pv) {
+    .rolling = function(task) {
       target = task$target_names
-      key_cols = task$col_roles$key
-      order_cols = task$col_roles$order
-
+      pv = self$state
       grid = CJ(fn = pv$funs, size = pv$window_sizes, sorted = FALSE)
       size_lbl = fifelse(is.infinite(grid$size), "expanding", sprintf("%.0f", grid$size))
       roll_spec = list(
@@ -145,13 +119,13 @@ PipeOpFcstRolling = R6Class(
         cols = sprintf("%s_roll_%s_%s", target, grid$fn, size_lbl)
       )
 
-      setorderv(dt, c(key_cols, order_cols))
+      dt = fcst_grid_data(task)
       dt[,
-        (roll_spec$cols) := roll_features(target, roll_spec),
-        by = key_cols,
-        env = list(target = target, roll_spec = I(roll_spec), key_cols = I(key_cols))
+        (roll_spec$cols) := roll_features(as.numeric(target), roll_spec),
+        by = "..series",
+        env = list(target = target, roll_spec = I(roll_spec))
       ]
-      roll_spec$cols
+      fcst_cbind_grid(task, dt, roll_spec$cols)
     }
   )
 )

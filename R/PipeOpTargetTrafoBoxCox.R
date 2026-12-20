@@ -40,11 +40,11 @@
 #' `r format_bib("box1964analysis", "guerrero1993time")`
 #'
 #' @section Limitations:
-#' This PipeOp must not be placed *inside* a [RecursiveForecaster] graph and is rejected at construction.
-#' Inside a [DirectForecaster] graph it works,
-#' but with `lambda = NULL` each horizon's model estimates its own `lambda` from the rows it is trained on.
-#' Use it inside a plain [mlr3pipelines::GraphLearner] via `ppl("targettrafo", ...)`,
-#' or wrap the forecaster itself with `ppl("targettrafo", ...)` so all horizons share the same `lambda`.
+#' Inside the `learner` of a [Forecaster] such as [RecursiveForecaster] only the target of the learner is transformed,
+#' while lag and rolling features are still computed from the original target.
+#' With `lambda = NULL`, each horizon's model of a [DirectForecaster] then estimates its own `lambda`
+#' from the rows it is trained on.
+#' To transform the features as well, wrap the forecaster itself with `ppl("targettrafo", ...)`.
 #'
 #' @export
 #' @examplesIf mlr3misc::require_namespaces(c("rpart", "forecast"), quietly = TRUE)

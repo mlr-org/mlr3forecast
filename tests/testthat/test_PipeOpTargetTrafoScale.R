@@ -185,15 +185,15 @@ test_that("targetscale errors on key groups not seen during training", {
   expect_error(po$predict(list(task)), "not seen during training")
 })
 
-test_that("targetscale + fcst.lags + learner trains and predicts inside a graph", {
+test_that("targetscale wraps a RecursiveForecaster", {
   task = tsk("airpassengers")
-  inner = po("fcst.lags", lags = 1:3) %>>% lrn("regr.rpart")
+  inner = recursive_forecaster(lrn("regr.rpart"), lags = 1:3)
   graph = ppl("targettrafo", graph = inner, trafo_pipeop = po("fcst.targetscale"))
 
   split = partition(task, ratio = 0.8)
   glrn = as_learner(graph)
-  glrn$train(task$clone()$filter(split$train))
-  expect_no_error(glrn$predict(task$clone()$filter(split$test)))
+  glrn$train(task, split$train)
+  expect_prediction(glrn$predict(task, split$test))
 })
 
 test_that("targetscale works wrapping DirectForecaster on a keyed task", {

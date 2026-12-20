@@ -74,11 +74,11 @@ Use an integer order column with \code{period = 5} instead.
 
 \section{Limitations}{
 
-This PipeOp must not be placed \emph{inside} a \link{RecursiveForecaster} graph and is rejected at construction.
-Inside a \link{DirectForecaster} graph it works,
-but with \code{lambda = NULL} each horizon's model estimates its own \code{lambda} from the rows it is trained on.
-Use it inside a plain \link[mlr3pipelines:GraphLearner]{mlr3pipelines::GraphLearner} via \code{ppl("targettrafo", ...)},
-or wrap the forecaster itself with \code{ppl("targettrafo", ...)} so all horizons share the same \code{lambda}.
+Inside the \code{learner} of a \link{Forecaster} such as \link{RecursiveForecaster} only the target of the learner is transformed,
+while lag and rolling features are still computed from the original target.
+With \code{lambda = NULL}, each horizon's model of a \link{DirectForecaster} then estimates its own \code{lambda}
+from the rows it is trained on.
+To transform the features as well, wrap the forecaster itself with \code{ppl("targettrafo", ...)}.
 }
 
 \examples{
