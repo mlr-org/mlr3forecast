@@ -49,7 +49,7 @@ test_that("PredictionFcst rejects row_id as one of several key columns", {
 test_that("PredictionFcst is scored by regression measures", {
   skip_if_not_installed("rpart")
   task = tsk("airpassengers")
-  learner = RecursiveForecaster$new(lrn("regr.rpart"), lags = 1:3)
+  learner = recursive_forecaster(lrn("regr.rpart"), lags = 1:3)
   split = partition(task, ratio = 0.8)
   learner$train(task, split$train)
   p = learner$predict(task, split$test)

@@ -144,11 +144,9 @@ fcst_complete_rows = function(task, hist_cols, ids = task$row_ids) {
   ids[stats::complete.cases(task$data(rows = ids, cols = hist_cols))]
 }
 
-# number of steps before a row that the features of the graph reach back.
-# PipeOps without a `lookback` field work row by row at predict time.
-fcst_lookback = function(graph) {
-  pipeops = keep(graph$pipeops, function(po) "lookback" %chin% names(po))
-  max(0, map_dbl(pipeops, function(po) po$lookback))
+# number of steps before a row that the history features reach back
+fcst_lookback = function(features) {
+  max(0, map_dbl(features, "lookback"))
 }
 
 # position of the last known row before each row in its series, NA if there is none.
@@ -181,135 +179,34 @@ fcst_padding = function(frame, index, meta, steps) {
   if (nrow(padding) > 0L) padding
 }
 
-# splits what the user passed as `learner` into the PipeOps that compute features from the history of the series
-# and the learner fitted on them, see the section "Graph" of ?Forecaster
-fcst_split_learner = function(learner, lags = NULL) {
-  lags = assert_integerish(
-    lags,
-    lower = 1L,
-    any.missing = FALSE,
-    min.len = 1L,
-    unique = TRUE,
-    coerce = TRUE,
-    null.ok = TRUE
-  )
+# the regression learner a forecaster fits, from what the user passed as `learner`
+fcst_regr_learner = function(learner) {
   if (inherits(learner, "Forecaster")) {
     error_input("Learner '%s' is already a forecaster.", learner$id)
   }
-  if (inherits(learner, "GraphLearner")) {
-    learner = learner$graph
-  } else if (inherits(learner, "Learner")) {
-    assert_learner(learner, task_type = "regr")
-  }
-  graph = as_graph(learner, clone = TRUE)
-  if (!is.null(lags)) {
-    if ("fcst.lags" %chin% graph$ids()) {
-      error_input(
-        "The graph already contains a PipeOp with id 'fcst.lags', so `lags` cannot add another one. Either drop `lags` or remove that PipeOp from the graph."
-      )
-    }
-    graph = po("fcst.lags", lags = lags) %>>% graph
+  if (inherits(learner, "Learner") && !inherits(learner, "GraphLearner")) {
+    return(assert_learner(learner, task_type = "regr")$clone(deep = TRUE))
   }
 
-  ids = graph$ids(sorted = TRUE)
-  part = fcst_history_part(graph, ids)
-  edges = graph$edges
-  features = if (length(part) > 0L) fcst_build_graph(graph$pipeops[ids[ids %chin% part]], edges)
-  graph = fcst_build_graph(graph$pipeops[ids[ids %nin% part]], edges)
-
-  targetdiff = names(keep(graph$pipeops, inherits, "PipeOpTargetTrafoDifference"))
+  learner = if (inherits(learner, "GraphLearner")) {
+    learner$clone(deep = TRUE)
+  } else {
+    GraphLearner$new(as_graph(learner, clone = TRUE), clone_graph = FALSE)
+  }
+  pipeops = learner$graph$pipeops
+  forecasters = names(keep(pipeops, inherits, "PipeOpFcstModel"))
+  if (length(forecasters) > 0L) {
+    error_input("`learner` already contains a forecaster (PipeOp %s).", str_collapse(forecasters, quote = "'"))
+  }
+  targetdiff = names(keep(pipeops, inherits, "PipeOpTargetTrafoDifference"))
   if (length(targetdiff) > 0L) {
     error_input(
-      "PipeOpTargetTrafoDifference inside a forecaster is not supported (found: %s): the forecaster predicts each step on its own, so the differences cannot be integrated over the forecast horizon. Wrap the forecaster with ppl(\"targettrafo\") instead.",
+      "PipeOpTargetTrafoDifference inside a forecaster is not supported (found: %s): the forecaster predicts each step on its own, so the differences cannot be integrated over the forecast horizon. Wrap the graph of the forecaster with ppl(\"targettrafo\") instead.",
       str_collapse(targetdiff, quote = "'")
     )
   }
-  learner = GraphLearner$new(graph, clone_graph = FALSE)
   if (learner$task_type %nin% c("regr", "fcst")) {
     error_input("`learner` must be a regression learner, but has task type '%s'.", learner$task_type)
   }
-  list(features = features, learner = learner, edges = edges)
-}
-
-# ids of the leading part of the graph that computes the features from the history of the series:
-# the PipeOps with a `lookback` field and, if they sit in parallel branches, the PipeOps that join their outputs.
-# This part must hand over to the rest of the graph through a single output channel.
-fcst_history_part = function(graph, ids) {
-  history = ids[map_lgl(graph$pipeops[ids], function(po) "lookback" %chin% names(po))]
-  if (length(history) == 0L) {
-    return(character())
-  }
-  edges = graph$edges
-  quote_ids = function(x) str_collapse(x, quote = "'")
-
-  upstream = history
-  repeat {
-    parents = setdiff(edges$src_id[edges$dst_id %chin% upstream], upstream)
-    if (length(parents) == 0L) {
-      break
-    }
-    upstream = c(upstream, parents)
-  }
-  early = setdiff(upstream, history)
-  if (length(early) > 0L) {
-    error_input(
-      "The PipeOp(s) %s come before the PipeOp(s) %s, which compute features from the history of the series and must come first in the graph. Move the former behind the latter.",
-      quote_ids(ids[ids %chin% early]),
-      quote_ids(history)
-    )
-  }
-
-  part = history
-  repeat {
-    leaving = edges[edges$src_id %chin% part & edges$dst_id %nin% part]
-    if (nrow(unique(leaving, by = c("src_id", "src_channel"))) <= 1L) {
-      break
-    }
-    # the first PipeOp behind the part in topological order can only have inputs from the part or from outside of it
-    id = ids[ids %chin% leaving$dst_id][[1L]]
-    if (inherits(graph$pipeops[[id]], c("PipeOpLearner", "PipeOpLearnerCV", "PipeOpTargetTrafo"))) {
-      error_input(
-        "The outputs of the PipeOps %s, which compute features from the history of the series, must be joined before they reach the PipeOp '%s', e.g. with po(\"featureunion\").",
-        quote_ids(part),
-        id
-      )
-    }
-    foreign = setdiff(edges$src_id[edges$dst_id == id], part)
-    if (length(foreign) > 0L) {
-      error_input(
-        "The PipeOp '%s' joins the features from the history of the series (%s) with the output of the PipeOp(s) %s. Move the latter behind '%s'.",
-        id,
-        quote_ids(part),
-        quote_ids(foreign),
-        id
-      )
-    }
-    part = c(part, id)
-  }
-  if (nrow(leaving) == 0L || any(graph$output$op.id %chin% part)) {
-    error_input(
-      "The PipeOp(s) %s, which compute features from the history of the series, must be followed by a learner.",
-      quote_ids(history)
-    )
-  }
-  parallel = setdiff(graph$input$op.id, part)
-  if (length(parallel) > 0L) {
-    error_input(
-      "The PipeOp(s) %s are in a branch parallel to the PipeOp(s) %s, which compute features from the history of the series and must come first in the graph. Move the former behind the latter.",
-      quote_ids(parallel),
-      quote_ids(part)
-    )
-  }
-  part
-}
-
-# graph of the PipeOps `pipeops` and the edges between them, without cloning the PipeOps
-fcst_build_graph = function(pipeops, edges) {
-  graph = Graph$new()
-  walk(pipeops, graph$add_pipeop, clone = FALSE)
-  edges = edges[edges$src_id %chin% names(pipeops) & edges$dst_id %chin% names(pipeops)]
-  for (i in seq_row(edges)) {
-    graph$add_edge(edges$src_id[[i]], edges$dst_id[[i]], edges$src_channel[[i]], edges$dst_channel[[i]])
-  }
-  graph
+  learner
 }

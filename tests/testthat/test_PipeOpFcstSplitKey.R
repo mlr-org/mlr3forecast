@@ -119,8 +119,7 @@ test_that("splitkey subtasks only hold the history of their own series", {
   for (data in list(shared, interleaved)) {
     task = as_task_fcst(data, target = "y", order = "t", key = "id")
     for (i in seq_along(ops)) {
-      graph = po("fcst.splitkey") %>>% ops[[i]]$clone()
-      out = graph$train(task)[[1L]]
+      out = map(po("fcst.splitkey")$train(list(task))[[1L]], function(subtask) ops[[i]]$transform(subtask))
       feature = setdiff(out$a$feature_names, task$feature_names)
       expect_identical(c(out$a$data()[[feature]], out$b$data()[[feature]]), expected[[i]])
     }

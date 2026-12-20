@@ -15,10 +15,10 @@
 #'   Lag to difference at. Default `1L`.
 #'
 #' @section Limitations:
-#' This PipeOp must not be placed inside the graph of a [Forecaster] such as [RecursiveForecaster] or
+#' This PipeOp must not be placed inside the `learner` of a [Forecaster] such as [RecursiveForecaster] or
 #' [DirectForecaster] and is rejected at construction.
 #' Use it inside a plain [mlr3pipelines::GraphLearner] via `ppl("targettrafo", ...)`,
-#' or wrap the forecaster itself with `ppl("targettrafo", ...)` so all horizons are inverted together.
+#' or wrap the graph learner of the forecaster with `ppl("targettrafo", ...)` so all horizons are inverted together.
 #'
 #' Quantile predictions cannot be inverted and are dropped, only the response is inverted.
 #'
@@ -29,7 +29,7 @@
 #' task = tsk("airpassengers")
 #' split = partition(task, ratio = 0.8)
 #' flrn = as_learner(ppl("targettrafo",
-#'   graph = DirectForecaster$new(lrn("regr.rpart"), lags = 1:3, horizons = length(split$test)),
+#'   graph = direct_forecaster(lrn("regr.rpart"), lags = 1:3, horizons = length(split$test)),
 #'   trafo_pipeop = po("fcst.targetdiff", lag = 1L)
 #' ))
 #' flrn$train(task, split$train)

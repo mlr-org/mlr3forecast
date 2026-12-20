@@ -7,13 +7,16 @@
 A \link{Forecaster} that fits a separate learner for each forecast horizon.
 Unlike \link{RecursiveForecaster}, predictions do not feed back into subsequent steps (no error accumulation).
 
-The features derived from the history of each series, e.g. lags of the target via \code{lags},
+This is the learner inside \link{mlr_pipeops_fcst.direct}, which is how it is usually used,
+e.g. via \code{\link[=direct_forecaster]{direct_forecaster()}}.
+The features derived from the history of each series,
+described by the PipeOps in front of that PipeOp, e.g. \link{mlr_pipeops_fcst.lags},
 describe the series up to the forecast origin.
 The learner for horizon \code{h} is fitted to predict the target \code{h} steps after the origin from these features.
 For example, lags \code{1:3} are the lags \code{h:(h + 2)} of the target of the learner for horizon \code{h},
 so at predict time only observed values are needed.
-All other features, e.g. date features created later in the graph, are those of the row to predict.
-See \link{Forecaster} for how to build a forecaster from a graph and how to use target transformations.
+All other features, e.g. date features, are those of the row to predict.
+See \link{Forecaster} for where preprocessing goes and how to use target transformations.
 }
 \section{Rows to predict}{
 
@@ -39,16 +42,13 @@ library(mlr3pipelines)
 task = tsk("airpassengers")
 split = partition(task, ratio = 0.8)
 
-# one model per horizon
-flrn = DirectForecaster$new(lrn("regr.rpart"), lags = 1:3, horizons = length(split$test))
-flrn$train(task, split$train)
-flrn$predict(task, split$test)
-
-# lag and rolling features
+# the forecaster is the learner of po("fcst.direct")
 graph = po("fcst.lags", lags = 1:3) \%>>\%
   po("fcst.rolling", window_sizes = 6L) \%>>\%
-  lrn("regr.rpart")
-flrn = DirectForecaster$new(graph, horizons = length(split$test))
+  po("fcst.direct", learner = lrn("regr.rpart"), horizons = length(split$test))
+graph$pipeops$fcst.direct$learner
+
+flrn = as_learner(graph)
 flrn$train(task, split$train)
 flrn$predict(task, split$test)
 }
@@ -100,14 +100,7 @@ Read-only.}
   Creates a new instance of this \link[R6:R6Class]{R6} class.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{DirectForecaster$new(
-  learner,
-  lags = NULL,
-  horizons,
-  id = NULL,
-  param_vals = list(),
-  predict_type = NULL
-)}
+    \preformatted{DirectForecaster$new(learner, horizons, id = NULL, predict_type = NULL)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -115,19 +108,13 @@ Read-only.}
     \describe{
       \item{\code{learner}}{(\link[mlr3:Learner]{mlr3::Learner} | \link[mlr3pipelines:Graph]{mlr3pipelines::Graph} | \link[mlr3pipelines:PipeOp]{mlr3pipelines::PipeOp})\cr
 The regression learner to fit, or a graph ending in one.
-PipeOps that derive features from the history of each series,
-e.g. \link{mlr_pipeops_fcst.lags} and \link{mlr_pipeops_fcst.rolling}, must come first in the graph, see \link{Forecaster}.}
-      \item{\code{lags}}{(\code{integer()} | \code{NULL})\cr
-Lags of the target to use as features.
-Shortcut that adds \code{po("fcst.lags", lags = lags)} in front of \code{learner}.}
+PipeOps in the graph see the features of the history of each series as columns, see \link{Forecaster}.}
       \item{\code{horizons}}{(\code{integer()})\cr
 Either a single integer \code{H} (expanded to \code{1:H}) or an integer vector of specific horizons.
 One learner is fitted per horizon.}
       \item{\code{id}}{(\code{character(1)} | \code{NULL})\cr
 Identifier for the new instance.
 Defaults to the id of the learner with the forecasting strategy as suffix, e.g. \code{"regr.rpart.recursive"}.}
-      \item{\code{param_vals}}{(named \code{list()})\cr
-Hyperparameter settings, overwriting those of \code{learner}.}
       \item{\code{predict_type}}{(\code{character(1)} | \code{NULL})\cr
 Predict type. Defaults to the predict type of \code{learner}.}
     }

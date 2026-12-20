@@ -34,11 +34,11 @@ Default \code{FALSE}.
 
 \section{Limitations}{
 
-Inside the graph of a \link{Forecaster} such as \link{RecursiveForecaster} only the target of the learner is scaled,
+Inside the \code{learner} of a \link{Forecaster} such as \link{RecursiveForecaster} only the target of the learner is scaled,
 while lag and rolling features are still computed from the original target,
 and each horizon's model of a \link{DirectForecaster} computes its own statistics from the rows it is trained on.
 To scale the features as well, e.g. for a global model of series on different scales,
-wrap the forecaster itself with \code{ppl("targettrafo", ...)}.
+wrap the graph learner of the forecaster with \code{ppl("targettrafo", ...)}.
 }
 
 \examples{
@@ -47,7 +47,7 @@ library(mlr3pipelines)
 task = tsk("airpassengers")
 split = partition(task, ratio = 0.8)
 flrn = as_learner(ppl("targettrafo",
-  graph = DirectForecaster$new(lrn("regr.rpart"), lags = 1:3, horizons = length(split$test)),
+  graph = direct_forecaster(lrn("regr.rpart"), lags = 1:3, horizons = length(split$test)),
   trafo_pipeop = po("fcst.targetscale")
 ))
 flrn$train(task, split$train)

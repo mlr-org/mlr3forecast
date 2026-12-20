@@ -9,7 +9,7 @@ test_that("as_prediction round-trips PredictionDataFcst", {
 test_that("c.PredictionDataFcst keeps class and extra data", {
   skip_if_not_installed("rpart")
   task = tsk("airpassengers")
-  learner = RecursiveForecaster$new(lrn("regr.rpart"), lags = 1:3)
+  learner = recursive_forecaster(lrn("regr.rpart"), lags = 1:3)
   split = partition(task, ratio = 0.8)
   learner$train(task, split$train)
   pdata = learner$predict(task, split$test)$data
@@ -57,7 +57,7 @@ test_that("c.PredictionDataFcst preserves quantile metadata without duplicates",
 test_that("filter_prediction_data.PredictionDataFcst keeps class and filters extra", {
   skip_if_not_installed("rpart")
   task = tsk("airpassengers")
-  learner = RecursiveForecaster$new(lrn("regr.rpart"), lags = 1:3)
+  learner = recursive_forecaster(lrn("regr.rpart"), lags = 1:3)
   split = partition(task, ratio = 0.8)
   learner$train(task, split$train)
   pdata = learner$predict(task, split$test)$data

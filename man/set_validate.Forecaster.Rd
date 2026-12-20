@@ -14,16 +14,19 @@ The forecaster to configure.}
 How to construct the internal validation data.}
 
 \item{...}{(any)\cr
-Additional arguments passed to \code{\link[mlr3pipelines:set_validate.GraphLearner]{mlr3pipelines::set_validate.GraphLearner()}}, e.g. \code{ids}.}
+Additional arguments passed to \code{\link[mlr3:set_validate]{mlr3::set_validate()}} of \code{learner}.}
 }
 \value{
 The modified \link{Forecaster}, invisibly.
 }
 \description{
 Sets the \verb{$validate} field of the forecaster, which controls how the validation data is constructed,
-and configures its \code{learner} to use that data via \code{\link[mlr3pipelines:set_validate.GraphLearner]{mlr3pipelines::set_validate.GraphLearner()}}.
+and configures its \code{learner} to use that data.
 See \link[mlr3:Learner]{mlr3::Learner} for the meaning of \code{validate}.
 Errors if the forecaster does not support validation.
+
+For a forecaster inside a graph learner, e.g. one made by \code{\link[=recursive_forecaster]{recursive_forecaster()}},
+call \code{\link[mlr3:set_validate]{mlr3::set_validate()}} on the graph learner, which configures the forecaster as well.
 
 A numeric ratio is split chronologically per key (via \code{\link[mlr3:partition]{partition()}}),
 so the validation set is always the most recent fraction of each series.
@@ -32,7 +35,7 @@ so the validation scores measure one-step-ahead accuracy.
 }
 \examples{
 \dontshow{if (mlr3misc::require_namespaces("rpart", quietly = TRUE)) withAutoprint(\{ # examplesIf}
-learner = RecursiveForecaster$new(lrn("regr.rpart"), lags = 1:3)
+learner = RecursiveForecaster$new(lrn("regr.rpart"))
 "validation" \%in\% learner$properties
 \dontshow{\}) # examplesIf}
 }

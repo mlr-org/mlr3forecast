@@ -140,7 +140,7 @@ expect_same_values = function(object, expected) {
 }
 
 fcst_prediction = function(task = tsk("airpassengers"), h = 12L) {
-  learner = RecursiveForecaster$new(lrn("regr.rpart"), lags = 1:3)
+  learner = recursive_forecaster(lrn("regr.rpart"), lags = 1:3)
   learner$train(task)
   forecast(learner, task, h = h)
 }
@@ -353,3 +353,20 @@ registerS3method(
   "regr_marshal_stub_model_marshaled",
   unmarshal_model.regr_marshal_stub_model_marshaled
 )
+
+# forecasters with the features of the history set directly, as the PipeOps do during training
+with_features = function(learner, lags = NULL, features = list()) {
+  if (!is.null(lags)) {
+    features = c(list(po("fcst.lags", lags = lags)), features)
+  }
+  learner$features = features
+  learner
+}
+
+recursive_fcst = function(learner, lags = NULL, features = list(), ...) {
+  with_features(RecursiveForecaster$new(learner, ...), lags, features)
+}
+
+direct_fcst = function(learner, lags = NULL, features = list(), horizons, ...) {
+  with_features(DirectForecaster$new(learner, horizons = horizons, ...), lags, features)
+}

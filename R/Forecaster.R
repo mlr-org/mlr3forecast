@@ -4,48 +4,40 @@
 #' Abstract base class for learners that turn a regression learner into a forecaster,
 #' such as [RecursiveForecaster] and [DirectForecaster].
 #'
-#' A forecaster is built from a regression learner,
-#' or from a [mlr3pipelines::Graph] that ends in one and starts with the PipeOps
-#' that derive features from the history of each series,
-#' e.g. [mlr_pipeops_fcst.lags] and [mlr_pipeops_fcst.rolling]:
+#' A forecaster is usually not constructed directly.
+#' It is the learner inside the PipeOps [mlr_pipeops_fcst.recursive] and [mlr_pipeops_fcst.direct],
+#' which stand at the end of a graph that describes the features of the history of each series:
 #'
 #' ```r
-#' graph = po("fcst.lags", lags = 1:12) %>>% po("datefeatures") %>>% lrn("regr.rpart")
-#' flrn = RecursiveForecaster$new(graph)
+#' graph = po("fcst.lags", lags = 1:12) %>>%
+#'   po("fcst.rolling", window_sizes = 6L) %>>%
+#'   po("fcst.recursive", learner = lrn("regr.rpart"))
+#' flrn = as_learner(graph)
 #' ```
 #'
-#' The forecaster owns everything that depends on time.
+#' [recursive_forecaster()] and [direct_forecaster()] build such a graph learner from a learner and lags.
+#'
+#' The PipeOps in front, e.g. [mlr_pipeops_fcst.lags] and [mlr_pipeops_fcst.rolling], compute nothing themselves.
+#' They are handed to the forecaster when the graph is trained, see [fcst_descriptor()],
+#' and the forecaster owns everything that depends on time.
 #' At train time it computes the history features on the training rows
 #' and drops the rows whose features are incomplete, i.e., the first rows of each series.
 #' At predict time it places the rows to predict after the observations it has stored from training,
 #' so that the features see the history of each series.
 #' The subclasses differ in how they forecast more than one step ahead.
 #'
-#' The hyperparameters are those of the PipeOps in the graph, prefixed with their ids,
-#' e.g. `fcst.lags.lags` and `regr.rpart.cp`.
+#' The hyperparameters are those of `learner`.
 #'
-#' @section Graph:
-#' The forecaster does not run the graph as a whole, as a graph can neither see the rows before those it is given
-#' nor feed predictions back into its features.
-#' It splits the graph into two parts instead:
+#' @section Preprocessing:
+#' PipeOps that work row by row on the task, e.g. [mlr_pipeops_fcst.fourier] or date features,
+#' go in front of the PipeOps that describe the history features.
+#' PipeOps that need the history features as columns, e.g. scaling or feature selection,
+#' go into `learner`, which can be a graph:
 #'
-#' * The first part computes the features from the history of each series and is available as `$features`.
-#'   It consists of the PipeOps with a `lookback` field, i.e., [mlr_pipeops_fcst.lags] and [mlr_pipeops_fcst.rolling],
-#'   and, if these are in parallel branches, the PipeOps up to the one that joins them,
-#'   e.g. [mlr3pipelines::PipeOpFeatureUnion].
-#'   The forecaster runs this part on the history of the series.
-#' * The rest of the graph is fitted like a [mlr3pipelines::GraphLearner] on the rows to fit or predict.
-#'
-#' `$graph` is the whole graph and `$learner` the regression learner at its end.
-#'
-#' For this to work, the PipeOps that compute features from the history must come first in the graph.
-#' A graph in which other PipeOps come before them or run in a branch parallel to them is rejected.
-#' Everything else, e.g. [mlr_pipeops_fcst.fourier], date features, scaling, or a target transformation,
-#' goes behind them.
-#'
-#' A custom PipeOp is treated as computing features from the history if it has a field `lookback`
-#' with the number of steps its features reach back, `Inf` for the whole series.
-#' Its features of a row may only depend on earlier rows of the series, and it must keep the rows it receives.
+#' ```r
+#' graph = po("fcst.lags", lags = 1:12) %>>%
+#'   po("fcst.recursive", learner = po("scale") %>>% lrn("regr.lm"))
+#' ```
 #'
 #' @section Rows to predict:
 #' Rows the learner was fitted on get fitted values:
@@ -60,14 +52,14 @@
 #'
 #' @section Target transformations:
 #' A target transformation that works row by row, e.g. [mlr_pipeops_fcst.targetscale],
-#' can be placed in the graph around the learner with [mlr3pipelines::ppl]`("targettrafo")`.
+#' can be placed in `learner` with [mlr3pipelines::ppl]`("targettrafo")`.
 #' The history features are then computed on the original scale and only the learner sees the transformed target.
 #' To compute the features on the transformed scale as well, or to use [mlr_pipeops_fcst.targetdiff],
-#' wrap the forecaster itself:
+#' wrap the whole graph:
 #'
 #' ```r
 #' flrn = as_learner(ppl("targettrafo",
-#'   graph = RecursiveForecaster$new(lrn("regr.rpart"), lags = 1:12),
+#'   graph = recursive_forecaster(lrn("regr.rpart"), lags = 1:12),
 #'   trafo_pipeop = po("fcst.targetdiff", lag = 1L)
 #' ))
 #' ```
@@ -91,34 +83,25 @@ Forecaster = R6Class(
     initialize = function(
       learner,
       suffix,
-      lags = NULL,
       id = NULL,
-      param_vals = list(),
       predict_type = NULL,
       exclude_properties = character(),
       man = NA_character_
     ) {
-      parts = fcst_split_learner(learner, lags)
-      private$.features = parts$features
-      private$.learner = parts$learner
-      private$.edges = parts$edges
+      private$.learner = fcst_regr_learner(learner)
       inner = private$.learner
 
       super$initialize(
         id = id %??% paste0(inner$id, ".", suffix),
         task_type = "fcst",
-        param_set = private$.make_param_set(),
+        param_set = inner$param_set,
         predict_types = inner$predict_types,
         feature_types = inner$feature_types,
         # GraphLearner advertises hotstart it does not implement
         properties = setdiff(inner$properties, c("hotstart_backward", "hotstart_forward", exclude_properties)),
-        packages = unique(c("mlr3forecast", private$.features$packages, inner$packages)),
+        packages = unique(c("mlr3forecast", "mlr3pipelines", inner$packages)),
         man = man
       )
-      assert_list(param_vals, names = "unique")
-      if (length(param_vals) > 0L) {
-        self$param_set$values = insert_named(self$param_set$values, param_vals)
-      }
       private$.predict_type = inner$predict_type
       if (!is.null(predict_type)) {
         self$predict_type = predict_type
@@ -130,12 +113,9 @@ Forecaster = R6Class(
     #' @param ... (ignored).
     print = function(...) {
       super$print()
-      if (!is.null(private$.features)) {
-        cat_cli(cli::cli_li("Features: {private$.features$ids()}"))
-      }
-      lags = self$lags
-      if (!is.null(lags)) {
-        cat_cli(cli::cli_li("Lags: {lags}"))
+      features = if (is.null(self$model)) private$.features else self$model$features
+      if (length(features) > 0L) {
+        cat_cli(cli::cli_li("Features: {map_chr(features, 'id')}"))
       }
     },
 
@@ -190,41 +170,25 @@ Forecaster = R6Class(
   ),
 
   active = list(
-    #' @field graph ([mlr3pipelines::Graph])\cr
-    #' The untrained graph of the forecaster, including the [mlr_pipeops_fcst.lags] PipeOp added by `lags`.
-    #' Read-only.
-    graph = function(rhs) {
-      assert_ro_binding(rhs)
-      if (is.null(private$.graph)) {
-        pipeops = c(private$.features$pipeops, private$.learner$graph$pipeops)
-        private$.graph = fcst_build_graph(pipeops, private$.edges)
-      }
-      private$.graph
-    },
-
-    #' @field features ([mlr3pipelines::Graph] | `NULL`)\cr
-    #' The first part of `$graph`, which derives features from the history of each series,
-    #' `NULL` if there is none.
-    #' Read-only.
+    #' @field features (list of [PipeOpFcstHistory])\cr
+    #' The PipeOps that describe the features of the history of each series the next training computes,
+    #' in the order they are applied.
+    #' [mlr_pipeops_fcst.recursive] and [mlr_pipeops_fcst.direct] set this field for the duration of the training
+    #' to the PipeOps in front of them.
+    #' The features a trained forecaster uses are stored in its model.
     features = function(rhs) {
-      assert_ro_binding(rhs)
-      private$.features
+      if (missing(rhs)) {
+        return(private$.features)
+      }
+      private$.features = map(assert_history_features(rhs), function(feature) feature$clone(deep = TRUE))
     },
 
     #' @field learner ([mlr3::Learner])\cr
-    #' The untrained base regression learner at the end of `$graph`.
+    #' The untrained regression learner.
     #' Read-only.
     learner = function(rhs) {
       assert_ro_binding(rhs)
-      private$.learner$base_learner()
-    },
-
-    #' @field lags (`integer()` | `NULL`)\cr
-    #' The lags of [mlr_pipeops_fcst.lags] in the graph, `NULL` if there is none.
-    #' Read-only.
-    lags = function(rhs) {
-      assert_ro_binding(rhs)
-      graph_lags(private$.features)
+      private$.learner
     },
 
     #' @field native_model (any)\cr
@@ -240,15 +204,13 @@ Forecaster = R6Class(
     },
 
     #' @field param_set ([paradox::ParamSet])\cr
-    #' The hyperparameters of the PipeOps in the graph.
+    #' The hyperparameters of `learner`.
     param_set = function(rhs) {
-      if (is.null(private$.param_set)) {
-        private$.param_set = private$.make_param_set()
-      }
-      if (!missing(rhs) && !identical(rhs, private$.param_set)) {
+      param_set = private$.learner$param_set
+      if (!missing(rhs) && !identical(rhs, param_set)) {
         error_input("param_set is read-only.")
       }
-      private$.param_set
+      param_set
     },
 
     #' @field predict_type (`character(1)`)\cr
@@ -269,18 +231,18 @@ Forecaster = R6Class(
     #' Numeric vector of probabilities to be used while predicting quantiles.
     quantiles = function(rhs) {
       if (missing(rhs)) {
-        return(get_graph_quantile_field(private$.learner$graph, "quantiles", self$id))
+        return(get_quantile_field(private$.learner, "quantiles", self$id))
       }
-      set_graph_quantile_field(private$.learner$graph, "quantiles", rhs, self$id)
+      set_quantile_field(private$.learner, "quantiles", rhs, self$id)
     },
 
     #' @field quantile_response (`numeric(1)`)\cr
     #' The quantile to be used as response.
     quantile_response = function(rhs) {
       if (missing(rhs)) {
-        return(get_graph_quantile_field(private$.learner$graph, "quantile_response", self$id))
+        return(get_quantile_field(private$.learner, "quantile_response", self$id))
       }
-      set_graph_quantile_field(private$.learner$graph, "quantile_response", rhs, self$id)
+      set_quantile_field(private$.learner, "quantile_response", rhs, self$id)
     },
 
     #' @field marshaled (`logical(1)`)\cr
@@ -296,7 +258,7 @@ Forecaster = R6Class(
     #' Read-only.
     hash = function(rhs) {
       assert_ro_binding(rhs)
-      calculate_hash(super$hash, private$.features$phash, private$.learner$phash, private$.extra_hash())
+      calculate_hash(super$hash, map_chr(private$.features, "hash"), private$.learner$phash, private$.extra_hash())
     },
 
     #' @field phash (`character(1)`)\cr
@@ -304,34 +266,31 @@ Forecaster = R6Class(
     #' Read-only.
     phash = function(rhs) {
       assert_ro_binding(rhs)
-      calculate_hash(super$phash, private$.features$phash, private$.learner$phash, private$.extra_hash())
+      calculate_hash(super$phash, map_chr(private$.features, "phash"), private$.learner$phash, private$.extra_hash())
     }
   ),
 
   private = list(
-    # the PipeOps of the graph that compute features from the history of the series,
-    # the rest of the graph as a GraphLearner, and the edges of the whole graph
-    .features = NULL,
+    # the PipeOps that describe the features of the history, and the regression learner fitted on them
+    .features = list(),
     .learner = NULL,
-    .edges = NULL,
-    .graph = NULL,
 
     deep_clone = function(name, value) {
       switch(
         name,
-        .features = if (!is.null(value)) value$clone(deep = TRUE),
+        .features = map(value, function(feature) feature$clone(deep = TRUE)),
         .learner = value$clone(deep = TRUE),
-        # rebuilt on demand from the cloned parts
+        # the hyperparameters are those of the cloned learner
         .param_set = NULL,
-        .graph = NULL,
+        state = {
+          value = super$deep_clone(name, value)
+          if (inherits(value$model, "forecaster_model")) {
+            value$model$features = map(value$model$features, function(feature) feature$clone(deep = TRUE))
+          }
+          value
+        },
         super$deep_clone(name, value)
       )
-    },
-
-    .make_param_set = function() {
-      # one flat collection over the PipeOps, internal tuning needs the values of the set that owns a parameter
-      pipeops = c(private$.features$pipeops, private$.learner$graph$pipeops)
-      ParamSetCollection$new(map(pipeops, "param_set"))
     },
 
     .extra_hash = function() {
@@ -339,12 +298,11 @@ Forecaster = R6Class(
     },
 
     .base_learner = function(recursive = Inf) {
-      # the GraphLearner around the learner is transparent, so base_learner(1) is the learner the user passed
       if (recursive <= 0) {
         return(self)
       }
       learner = if (is.null(self$model) || isTRUE(self$marshaled)) private$.learner else private$.trained_learner(1L)
-      learner$base_learner(recursive)
+      learner$base_learner(recursive - 1)
     },
 
     .trained_learner = function(i) {
@@ -378,24 +336,17 @@ Forecaster = R6Class(
       set(frame, j = "..fitted", value = NULL)
       frame_task = fcst_frame_task(frame, meta)
 
-      graph = private$.features
+      features = private$.features
       learner = private$.learner
       on.exit({
-        if (!is.null(graph)) {
-          graph$state = NULL
-        }
         learner$state = NULL
       })
 
-      # the features graph is fitted on the training rows only
-      feat = private$.featurize(frame_task, which(index$fitted), train = TRUE)
-      if (!all(index$fitted)) {
-        feat = private$.featurize(frame_task, seq_row(index))
-      }
+      feat = private$.featurize(frame_task, seq_row(index), features)
       learners = private$.fit(feat, index)
 
       set_class(
-        list(features = graph$state, learners = learners, history = history, meta = meta),
+        list(features = features, learners = learners, history = history, meta = meta),
         c("forecaster_model", "list")
       )
     },
@@ -448,17 +399,10 @@ Forecaster = R6Class(
       set(frame, j = c("..req", "..known", "..fitted"), value = NULL)
       frame_task = fcst_frame_task(frame, meta)
 
-      graph = private$.features
       learner = private$.learner
       on.exit({
-        if (!is.null(graph)) {
-          graph$state = NULL
-        }
         learner$state = NULL
       })
-      if (!is.null(graph)) {
-        graph$state = model$features
-      }
 
       preds = list()
       ids = which(index$fitted & !is.na(index$req))
@@ -501,21 +445,16 @@ Forecaster = R6Class(
       index
     },
 
-    # output of the features graph for the rows `rows` of the task, and the names of the features it added
-    .featurize = function(task, rows, train = FALSE) {
+    # the task with the rows `rows` and the history features computed among them, and the names of these features
+    .featurize = function(task, rows, features = self$model$features) {
       input = task$clone()
       input$row_roles$use = rows
-      graph = private$.features
-      if (is.null(graph)) {
-        return(list(task = input, cols = character()))
-      }
-      output = if (train) graph$train(input)[[1L]] else graph$predict(input)[[1L]]
-      if (!inherits(output, "Task") || output$nrow != length(rows)) {
-        error_input(
-          "The PipeOps %s of Learner '%s' must return a Task with the rows they received.",
-          str_collapse(graph$ids(), quote = "'"),
-          self$id
-        )
+      output = input
+      for (feature in features) {
+        output = feature$transform(output)
+        if (!inherits(output, "Task") || output$nrow != length(rows)) {
+          error_input("PipeOp '%s' must return a Task with the rows it received.", feature$id)
+        }
       }
       list(task = output, cols = setdiff(output$feature_names, task$feature_names))
     },
@@ -620,9 +559,12 @@ unmarshal_model.forecaster_model_marshaled = function(model, inplace = FALSE, ..
 #'
 #' @description
 #' Sets the `$validate` field of the forecaster, which controls how the validation data is constructed,
-#' and configures its `learner` to use that data via [mlr3pipelines::set_validate.GraphLearner()].
+#' and configures its `learner` to use that data.
 #' See [mlr3::Learner] for the meaning of `validate`.
 #' Errors if the forecaster does not support validation.
+#'
+#' For a forecaster inside a graph learner, e.g. one made by [recursive_forecaster()],
+#' call [mlr3::set_validate()] on the graph learner, which configures the forecaster as well.
 #'
 #' A numeric ratio is split chronologically per key (via [`partition()`][mlr3::partition]),
 #' so the validation set is always the most recent fraction of each series.
@@ -634,12 +576,12 @@ unmarshal_model.forecaster_model_marshaled = function(model, inplace = FALSE, ..
 #' @param validate (`numeric(1)` | `"predefined"` | `"test"` | `NULL`)\cr
 #'   How to construct the internal validation data.
 #' @param ... (any)\cr
-#'   Additional arguments passed to [mlr3pipelines::set_validate.GraphLearner()], e.g. `ids`.
+#'   Additional arguments passed to [mlr3::set_validate()] of `learner`.
 #'
 #' @return The modified [Forecaster], invisibly.
 #' @export
 #' @examplesIf mlr3misc::require_namespaces("rpart", quietly = TRUE)
-#' learner = RecursiveForecaster$new(lrn("regr.rpart"), lags = 1:3)
+#' learner = RecursiveForecaster$new(lrn("regr.rpart"))
 #' "validation" %in% learner$properties
 set_validate.Forecaster = function(learner, validate, ...) {
   if ("validation" %nin% learner$properties) {

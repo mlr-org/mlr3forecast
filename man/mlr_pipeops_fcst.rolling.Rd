@@ -5,27 +5,21 @@
 \alias{PipeOpFcstRolling}
 \title{Create Rolling Window Features of Target Variable}
 \description{
-Creates rolling-window summary statistics of the target variable as new feature columns.
+Describes rolling-window summary statistics of the target variable as feature columns of a forecaster.
 The window ends \code{lag} steps of the task's frequency before the row and spans \code{window_size} steps,
 so it never includes the row itself.
 Use \code{window_size = Inf} for an expanding window that covers the whole series up to \code{lag} steps before the row.
 
-The windows are taken from the rows the PipeOp receives.
-A feature is \code{NA} where its window reaches beyond these rows or contains a missing value,
+A feature is \code{NA} where its window reaches beyond the rows of the task or contains a missing value,
 i.e., for the first rows of each series and after a gap in the series.
-No rows are dropped.
 
-Training and prediction work the same way, using the \code{funs}, \code{window_sizes}, and \code{lag} stored in the state at train
-time.
-To forecast with rolling features, put this PipeOp at the start of the graph of a \link{Forecaster}
-such as \link{RecursiveForecaster},
-which supplies the history of each series at predict time and drops the incomplete rows at train time.
-A forecaster reads \verb{$lookback} to pass on no more history than the features need.
+This PipeOp computes nothing when a graph is trained, see \link{PipeOpFcstHistory}.
+Place it in front of \link{mlr_pipeops_fcst.recursive} or \link{mlr_pipeops_fcst.direct},
+whose forecaster computes the features on the history of each series and drops the incomplete rows at train time.
+To add the features to a task yourself, call \verb{$transform()}.
 }
 \section{Parameters}{
 
-The parameters are the parameters inherited from \link[mlr3pipelines:PipeOpTaskPreproc]{mlr3pipelines::PipeOpTaskPreproc},
-as well as the following parameters:
 \itemize{
 \item \code{funs} :: \code{character()}\cr
 Aggregation functions. Subset of \code{c("mean", "median", "sd", "min", "max", "sum")}. Default \code{"mean"}.
@@ -41,21 +35,10 @@ Number of steps between the row and the end of its window. Must be \verb{>= 1} t
 library(mlr3pipelines)
 task = tsk("airpassengers")
 po = po("fcst.rolling", funs = c("mean", "sd"), window_sizes = c(3L, 12L))
-new_task = po$train(list(task))[[1L]]
-new_task$head()
+po$transform(task)$head()
 }
 \section{Super classes}{
-\code{\link[mlr3pipelines:PipeOp]{mlr3pipelines::PipeOp}} -> \code{\link[mlr3pipelines:PipeOpTaskPreproc]{mlr3pipelines::PipeOpTaskPreproc}} -> \code{PipeOpFcstRolling}
-}
-\section{Active bindings}{
-  \if{html}{\out{<div class="r6-active-bindings">}}
-  \describe{
-    \item{\code{lookback}}{(\code{numeric(1)})\cr
-Number of steps before a row that its features reach back, i.e., \code{lag + max(window_sizes) - 1}.
-\code{Inf} for an expanding window.
-Read-only.}
-  }
-  \if{html}{\out{</div>}}
+\code{\link[mlr3pipelines:PipeOp]{mlr3pipelines::PipeOp}} -> \code{\link[mlr3forecast:PipeOpFcstHistory]{PipeOpFcstHistory}} -> \code{PipeOpFcstRolling}
 }
 \section{Methods}{
 \subsection{Public methods}{
@@ -70,6 +53,7 @@ Read-only.}
   <li><span class="pkg-link" data-pkg="mlr3pipelines" data-topic="PipeOp" data-id="predict"><a href='../../mlr3pipelines/html/PipeOp.html#method-PipeOp-predict'><code>mlr3pipelines::PipeOp$predict()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="mlr3pipelines" data-topic="PipeOp" data-id="print"><a href='../../mlr3pipelines/html/PipeOp.html#method-PipeOp-print'><code>mlr3pipelines::PipeOp$print()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="mlr3pipelines" data-topic="PipeOp" data-id="train"><a href='../../mlr3pipelines/html/PipeOp.html#method-PipeOp-train'><code>mlr3pipelines::PipeOp$train()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="mlr3forecast" data-topic="PipeOpFcstHistory" data-id="transform"><a href='../../mlr3forecast/html/PipeOpFcstHistory.html#method-PipeOpFcstHistory-transform'><code>PipeOpFcstHistory$transform()</code></a></span></li>
 </ul>
 </details>}}
 \if{html}{\out{<hr>}}

@@ -2,26 +2,20 @@
 #' @name mlr_pipeops_fcst.rolling
 #'
 #' @description
-#' Creates rolling-window summary statistics of the target variable as new feature columns.
+#' Describes rolling-window summary statistics of the target variable as feature columns of a forecaster.
 #' The window ends `lag` steps of the task's frequency before the row and spans `window_size` steps,
 #' so it never includes the row itself.
 #' Use `window_size = Inf` for an expanding window that covers the whole series up to `lag` steps before the row.
 #'
-#' The windows are taken from the rows the PipeOp receives.
-#' A feature is `NA` where its window reaches beyond these rows or contains a missing value,
+#' A feature is `NA` where its window reaches beyond the rows of the task or contains a missing value,
 #' i.e., for the first rows of each series and after a gap in the series.
-#' No rows are dropped.
 #'
-#' Training and prediction work the same way, using the `funs`, `window_sizes`, and `lag` stored in the state at train
-#' time.
-#' To forecast with rolling features, put this PipeOp at the start of the graph of a [Forecaster]
-#' such as [RecursiveForecaster],
-#' which supplies the history of each series at predict time and drops the incomplete rows at train time.
-#' A forecaster reads `$lookback` to pass on no more history than the features need.
+#' This PipeOp computes nothing when a graph is trained, see [PipeOpFcstHistory].
+#' Place it in front of [mlr_pipeops_fcst.recursive] or [mlr_pipeops_fcst.direct],
+#' whose forecaster computes the features on the history of each series and drops the incomplete rows at train time.
+#' To add the features to a task yourself, call `$transform()`.
 #'
 #' @section Parameters:
-#' The parameters are the parameters inherited from [mlr3pipelines::PipeOpTaskPreproc],
-#' as well as the following parameters:
 #' * `funs` :: `character()`\cr
 #'   Aggregation functions. Subset of `c("mean", "median", "sd", "min", "max", "sum")`. Default `"mean"`.
 #' * `window_sizes` :: `numeric()`\cr
@@ -30,16 +24,16 @@
 #' * `lag` :: `integer(1)`\cr
 #'   Number of steps between the row and the end of its window. Must be `>= 1` to avoid leakage. Default `1L`.
 #'
+#' @include PipeOpFcstHistory.R
 #' @export
 #' @examples
 #' library(mlr3pipelines)
 #' task = tsk("airpassengers")
 #' po = po("fcst.rolling", funs = c("mean", "sd"), window_sizes = c(3L, 12L))
-#' new_task = po$train(list(task))[[1L]]
-#' new_task$head()
+#' po$transform(task)$head()
 PipeOpFcstRolling = R6Class(
   "PipeOpFcstRolling",
-  inherit = PipeOpTaskPreproc,
+  inherit = PipeOpFcstHistory,
   public = list(
     #' @description Initializes a new instance of this Class.
     #' @param id (`character(1)`)\cr
@@ -75,42 +69,19 @@ PipeOpFcstRolling = R6Class(
         lag = p_int(1L, init = 1L, tags = "train")
       )
 
-      super$initialize(
-        id = id,
-        param_set = param_set,
-        param_vals = param_vals,
-        packages = c("mlr3forecast", "mlr3pipelines"),
-        can_subset_cols = FALSE,
-        tags = "fcst"
-      )
-    }
-  ),
-
-  active = list(
-    #' @field lookback (`numeric(1)`)\cr
-    #' Number of steps before a row that its features reach back, i.e., `lag + max(window_sizes) - 1`.
-    #' `Inf` for an expanding window.
-    #' Read-only.
-    lookback = function(rhs) {
-      assert_ro_binding(rhs)
-      pv = self$state %??% self$param_set$values
-      pv$lag + max(pv$window_sizes) - 1
+      super$initialize(id = id, param_set = param_set, param_vals = param_vals)
     }
   ),
 
   private = list(
-    .train_task = function(task) {
-      self$state = self$param_set$get_values(tags = "train")[c("funs", "window_sizes", "lag")]
-      private$.rolling(task)
+    .lookback = function() {
+      pv = self$param_set$values
+      pv$lag + max(pv$window_sizes) - 1
     },
 
-    .predict_task = function(task) {
-      private$.rolling(task)
-    },
-
-    .rolling = function(task) {
+    .transform = function(task) {
       target = task$target_names
-      pv = self$state
+      pv = self$param_set$get_values(tags = "train")
       grid = CJ(fn = pv$funs, size = pv$window_sizes, sorted = FALSE)
       size_lbl = fifelse(is.infinite(grid$size), "expanding", sprintf("%.0f", grid$size))
       roll_spec = list(

@@ -8,10 +8,11 @@ A \link{Forecaster} for iterative one-step-ahead forecasting:
 a single learner is fitted to predict the next step,
 then applied recursively, feeding each prediction back into the features of the next step.
 
+This is the learner inside \link{mlr_pipeops_fcst.recursive}, which is how it is usually used,
+e.g. via \code{\link[=recursive_forecaster]{recursive_forecaster()}}.
 The learner is fitted on features derived from the history of each series,
-most commonly lags of the target via \code{lags}.
-See \link{Forecaster} for how to build a forecaster from a graph,
-which rows get fitted values, and how to use target transformations.
+described by the PipeOps in front of that PipeOp, e.g. \link{mlr_pipeops_fcst.lags}.
+See \link{Forecaster} for where preprocessing goes, which rows get fitted values, and how to use target transformations.
 }
 \section{Rows to forecast}{
 
@@ -30,7 +31,8 @@ For calibrated multi-step intervals, prefer \link{DirectForecaster}.
 \section{Validation and internal tuning}{
 
 If \code{learner} has the \code{"validation"} property, the forecaster supports validation and internal tuning as well.
-Configure it with \code{\link[=set_validate.Forecaster]{set_validate.Forecaster()}}.
+Configure it with \code{\link[mlr3:set_validate]{mlr3::set_validate()}} on the graph learner the forecaster is part of,
+or with \code{\link[=set_validate.Forecaster]{set_validate.Forecaster()}} on the forecaster itself.
 }
 
 \examples{
@@ -38,16 +40,15 @@ Configure it with \code{\link[=set_validate.Forecaster]{set_validate.Forecaster(
 library(mlr3pipelines)
 
 task = tsk("airpassengers")
-flrn = RecursiveForecaster$new(lrn("regr.rpart"), lags = 1:3)
 split = partition(task, ratio = 0.8)
-flrn$train(task, split$train)
-flrn$predict(task, split$test)
 
-# lag and rolling features
+# the forecaster is the learner of po("fcst.recursive")
 graph = po("fcst.lags", lags = 1:3) \%>>\%
   po("fcst.rolling", window_sizes = 6L) \%>>\%
-  lrn("regr.rpart")
-flrn = RecursiveForecaster$new(graph)
+  po("fcst.recursive", learner = lrn("regr.rpart"))
+graph$pipeops$fcst.recursive$learner
+
+flrn = as_learner(graph)
 flrn$train(task, split$train)
 flrn$predict(task, split$test)
 \dontshow{\}) # examplesIf}
@@ -63,7 +64,7 @@ Always \code{FALSE}, because each step needs the predictions of the steps before
 
     \item{\code{validate}}{(\code{numeric(1)} | \code{"predefined"} | \code{"test"} | \code{NULL})\cr
 How to construct the internal validation data, see \link[mlr3:Learner]{mlr3::Learner}.
-Configure it with \code{\link[=set_validate.Forecaster]{set_validate.Forecaster()}}, which also routes the validation data to \code{learner}.
+Configure it with \code{\link[mlr3:set_validate]{mlr3::set_validate()}}, which also routes the validation data to \code{learner}.
 Can only be set if \code{learner} supports validation.}
 
     \item{\code{internal_valid_scores}}{(named \code{list()} | \code{NULL})\cr
@@ -110,13 +111,7 @@ Read-only.}
   Creates a new instance of this \link[R6:R6Class]{R6} class.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{RecursiveForecaster$new(
-  learner,
-  lags = NULL,
-  id = NULL,
-  param_vals = list(),
-  predict_type = NULL
-)}
+    \preformatted{RecursiveForecaster$new(learner, id = NULL, predict_type = NULL)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -124,16 +119,10 @@ Read-only.}
     \describe{
       \item{\code{learner}}{(\link[mlr3:Learner]{mlr3::Learner} | \link[mlr3pipelines:Graph]{mlr3pipelines::Graph} | \link[mlr3pipelines:PipeOp]{mlr3pipelines::PipeOp})\cr
 The regression learner to fit, or a graph ending in one.
-PipeOps that derive features from the history of each series,
-e.g. \link{mlr_pipeops_fcst.lags} and \link{mlr_pipeops_fcst.rolling}, must come first in the graph, see \link{Forecaster}.}
-      \item{\code{lags}}{(\code{integer()} | \code{NULL})\cr
-Lags of the target to use as features.
-Shortcut that adds \code{po("fcst.lags", lags = lags)} in front of \code{learner}.}
+PipeOps in the graph see the features of the history of each series as columns, see \link{Forecaster}.}
       \item{\code{id}}{(\code{character(1)} | \code{NULL})\cr
 Identifier for the new instance.
 Defaults to the id of the learner with the forecasting strategy as suffix, e.g. \code{"regr.rpart.recursive"}.}
-      \item{\code{param_vals}}{(named \code{list()})\cr
-Hyperparameter settings, overwriting those of \code{learner}.}
       \item{\code{predict_type}}{(\code{character(1)} | \code{NULL})\cr
 Predict type. Defaults to the predict type of \code{learner}.}
     }

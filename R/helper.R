@@ -62,40 +62,35 @@ reorder_prediction = function(prediction, row_ids) {
   prediction
 }
 
-graph_quantile_learners = function(graph) {
-  learners = map(keep(graph$pipeops, inherits, "PipeOpLearner"), function(po) {
-    if (inherits(po$learner, "GraphLearner")) graph_quantile_learners(po$learner$graph) else list(po$learner)
-  })
-  learners = unlist(learners, recursive = FALSE, use.names = FALSE)
+# the learners in `learner` that can predict quantiles, `learner` itself if it is no GraphLearner
+quantile_learners = function(learner) {
+  learners = if (inherits(learner, "GraphLearner")) {
+    pipeops = keep(learner$graph$pipeops, inherits, "PipeOpLearner")
+    unlist(map(pipeops, function(po) quantile_learners(po$learner)), recursive = FALSE, use.names = FALSE)
+  } else {
+    list(learner)
+  }
   keep(learners, function(learner) "quantiles" %chin% learner$predict_types)
 }
 
-get_graph_quantile_field = function(graph, field, id) {
-  learners = graph_quantile_learners(graph)
+get_quantile_field = function(learner, field, id) {
+  learners = quantile_learners(learner)
   if (length(learners) == 0L) {
     return()
   }
   values = map(learners, function(learner) learner[[field]])
   if (!every(values, function(value) identical(value, values[[1L]]))) {
-    error_config("The learners in the graph of Learner '%s' use different `%s` values.", id, field)
+    error_config("The learners of Learner '%s' use different `%s` values.", id, field)
   }
   values[[1L]]
 }
 
-set_graph_quantile_field = function(graph, field, value, id) {
-  learners = graph_quantile_learners(graph)
+set_quantile_field = function(learner, field, value, id) {
+  learners = quantile_learners(learner)
   if (length(learners) == 0L) {
     error_config("Learner '%s' does not support predicting quantiles.", id)
   }
   walk(learners, function(learner) learner[[field]] = value)
-}
-
-graph_lags = function(graph) {
-  lag_po = detect(graph$pipeops, inherits, "PipeOpFcstLags")
-  if (is.null(lag_po)) {
-    return()
-  }
-  lag_po$param_set$values$lags
 }
 
 error_predict_newdata_fast = function(learner) {

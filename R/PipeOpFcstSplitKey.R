@@ -12,8 +12,6 @@
 #' `$state` and the task must contain exactly the same key groups at predict time.
 #'
 #' Each per-series task gets an in-memory backend holding only the rows of its series.
-#' PipeOps that read history beyond the task rows, such as [`po("fcst.lags")`][mlr_pipeops_fcst.lags] at predict time,
-#' therefore see the history of their own series only.
 #'
 #' @section Parameters:
 #' This PipeOp has no parameters.
@@ -97,8 +95,7 @@ PipeOpFcstSplitKey = R6Class(
       valid_task = task$internal_valid_task
       # split the validation task alike, so each series validates on its own rows only
       valid_subtasks = if (!is.null(valid_task)) private$.split(valid_task, private$.split_rows(valid_task))
-      # restrict each backend to its series, so pipeops reading history beyond the task rows, e.g. fcst.lags at
-      # predict time, cannot mix series once the key role is gone
+      # restrict each backend to its series, so nothing downstream can mix series once the key role is gone
       backend = task$backend
       pk = backend$primary_key
       all_rows = backend$data(rows = backend$rownames, cols = c(pk, key_cols))

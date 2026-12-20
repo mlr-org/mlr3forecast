@@ -9,52 +9,44 @@ test_that("PipeOpFcstRolling lookback covers the lag and the largest window", {
   )
   expect_identical(po("fcst.rolling", window_sizes = c(3, Inf))$lookback, Inf)
 
-  op$train(list(tsk("airpassengers")))
   op$param_set$values$lag = 5L
-  expect_identical(op$lookback, 8)
+  expect_identical(op$lookback, 11)
 })
 
 test_that("PipeOpFcstRolling keeps all rows and leaves incomplete windows missing", {
   task = tsk("airpassengers")
   y = task$truth()
   op = po("fcst.rolling", funs = "mean", window_sizes = 3L, lag = 2L)
-  out = op$train(list(task))[[1L]]
+  out = op$transform(task)
   expect_identical(out$row_ids, task$row_ids)
   expected = c(rep(NA, 4L), map_dbl(5:144, function(t) mean(y[(t - 4L):(t - 2L)])))
   expect_equal(out$data(cols = "passengers_roll_mean_3")[[1L]], expected)
 
   # predict only sees the rows it receives
-  out = op$predict(list(task$clone()$filter(139:144)))[[1L]]
+  out = op$transform(task$clone()$filter(139:144))
   expect_equal(out$data(cols = "passengers_roll_mean_3")[[1L]], c(rep(NA, 4L), expected[143:144]))
 })
 
 test_that("PipeOpFcstRolling leaves windows across a gap missing", {
   data = data.table(t = 1:10, y = as.numeric(1:10))
   task = as_task_fcst(data[-5L], target = "y", order = "t", freq = 1L)
-  out = po("fcst.rolling", funs = "sum", window_sizes = 2L)$train(list(task))[[1L]]$data()
+  out = po("fcst.rolling", funs = "sum", window_sizes = 2L)$transform(task)$data()
   expect_identical(out$y_roll_sum_2, c(NA, NA, 3, 5, NA, NA, 13, 15, 17))
 })
 
-test_that("PipeOpFcstRolling basic train/predict on airpassengers", {
+test_that("PipeOpFcstRolling adds one feature per function and window size", {
   task = tsk("airpassengers")
   po = po("fcst.rolling", funs = c("mean", "sd"), window_sizes = c(3L, 12L), lag = 1L)
 
-  out = po$train(list(task))[[1L]]
+  out = po$transform(task)
   expected = c("passengers_roll_mean_3", "passengers_roll_mean_12", "passengers_roll_sd_3", "passengers_roll_sd_12")
   expect_subset(expected, out$feature_names)
   expect_identical(out$nrow, task$nrow)
 
-  pred = po$predict(list(task))[[1L]]
-  expect_subset(expected, pred$feature_names)
-})
-
-test_that("PipeOpFcstRolling predicts with the settings it was trained with", {
-  task = tsk("airpassengers")
-  p = po("fcst.rolling", funs = "mean", window_sizes = 3L)
-  p$train(list(task$clone()))
-  expected = p$predict(list(task$clone()))[[1L]]$data()
-  p$param_set$values = list(funs = "sd", window_sizes = 6L, lag = 2L)
-  expect_identical(p$predict(list(task$clone()))[[1L]]$data(), expected)
+  descriptor = po$train(list(task))[[1L]]
+  expect_class(descriptor, "FcstDescriptor")
+  expect_identical(map_chr(descriptor$features, "id"), "fcst.rolling")
+  expect_identical(po$predict(list(task))[[1L]], task)
 })
 
 test_that("PipeOpFcstRolling works with keyed task", {
@@ -62,14 +54,14 @@ test_that("PipeOpFcstRolling works with keyed task", {
   task = tsk("livestock")
   po = po("fcst.rolling", funs = "mean", window_sizes = 3L)
 
-  out = po$train(list(task))[[1L]]
+  out = po$transform(task)
   expect_true(any(endsWith(out$feature_names, "_roll_mean_3")))
   expect_identical(out$nrow, task$nrow)
 })
 
 test_that("PipeOpFcstRolling aligns train features on date-major keyed task", {
   task = make_date_major_panel_task()
-  out = po("fcst.rolling", funs = "mean", window_sizes = 2L, lag = 1L)$train(list(task))[[1L]]
+  out = po("fcst.rolling", funs = "mean", window_sizes = 2L, lag = 1L)$transform(task)
   res = out$data(cols = c("id", "date", "y", "y_roll_mean_2"))
   setorderv(res, c("id", "date"))
   full = task$data(cols = c("id", "date", "y"))
@@ -81,7 +73,7 @@ test_that("PipeOpFcstRolling aligns train features on date-major keyed task", {
 
 test_that("PipeOpFcstRolling supports expanding windows via Inf", {
   task = tsk("airpassengers")
-  out = po("fcst.rolling", funs = "mean", window_sizes = Inf, lag = 1L)$train(list(task))[[1L]]
+  out = po("fcst.rolling", funs = "mean", window_sizes = Inf, lag = 1L)$transform(task)
   expect_subset("passengers_roll_mean_expanding", out$feature_names)
 
   y = task$truth()
@@ -92,8 +84,7 @@ test_that("PipeOpFcstRolling supports expanding windows via Inf", {
 test_that("PipeOpFcstRolling expanding min/max yield NA, not infinite, for empty windows", {
   task = tsk("airpassengers")
   po = po("fcst.rolling", funs = c("min", "max"), window_sizes = Inf, lag = 1L)
-  po$train(list(task))
-  out = po$predict(list(task))[[1L]]
+  out = po$transform(task)
   cols = c("passengers_roll_min_expanding", "passengers_roll_max_expanding")
   res = out$data(cols = cols)
   expect_all_equal(unlist(res[1L]), NA_real_)
@@ -102,7 +93,7 @@ test_that("PipeOpFcstRolling expanding min/max yield NA, not infinite, for empty
 
 test_that("PipeOpFcstRolling mixes finite and expanding windows", {
   task = tsk("airpassengers")
-  out = po("fcst.rolling", funs = c("mean", "sd"), window_sizes = c(3L, Inf))$train(list(task))[[1L]]
+  out = po("fcst.rolling", funs = c("mean", "sd"), window_sizes = c(3L, Inf))$transform(task)
   expected = c(
     "passengers_roll_mean_3",
     "passengers_roll_sd_3",
@@ -123,7 +114,7 @@ test_that("PipeOpFcstRolling rejects duplicate window sizes and functions", {
 })
 
 test_that("PipeOpFcstRolling is not confused by columns named like its variables", {
-  roll_data = function(task) po("fcst.rolling", funs = "mean", window_sizes = 3L)$train(list(task))[[1L]]$data()
+  roll_data = function(task) po("fcst.rolling", funs = "mean", window_sizes = 3L)$transform(task)$data()
   expected = roll_data(make_named_task())
   expect_same_values(roll_data(make_named_task(target = "target")), expected)
   expect_same_values(roll_data(make_named_task(key = "roll_spec")), expected)

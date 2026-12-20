@@ -15,8 +15,6 @@ The per-series tasks carry no key columns, so classical univariate learners (e.g
 \verb{$state} and the task must contain exactly the same key groups at predict time.
 
 Each per-series task gets an in-memory backend holding only the rows of its series.
-PipeOps that read history beyond the task rows, such as \code{\link[=mlr_pipeops_fcst.lags]{po("fcst.lags")}} at predict time,
-therefore see the history of their own series only.
 }
 \section{Parameters}{
 

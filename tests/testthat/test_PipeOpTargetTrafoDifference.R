@@ -154,7 +154,7 @@ test_that("targetdiff works wrapping DirectForecaster on a keyed task", {
   test_dt[, "..step" := seq_len(.N), by = key]
   flrn = as_learner(ppl(
     "targettrafo",
-    graph = DirectForecaster$new(lrn("regr.rpart"), lags = 1:3, horizons = max(test_dt$..step)),
+    graph = direct_forecaster(lrn("regr.rpart"), lags = 1:3, horizons = max(test_dt$..step)),
     trafo_pipeop = po("fcst.targetdiff", lag = 1L)
   ))
   flrn$train(task, split$train)
@@ -172,7 +172,7 @@ test_that("targetdiff works wrapping RecursiveForecaster on a keyed task", {
   split = partition(task, ratio = 0.9)
   flrn = as_learner(ppl(
     "targettrafo",
-    graph = RecursiveForecaster$new(lrn("regr.rpart"), lags = 1:3),
+    graph = recursive_forecaster(lrn("regr.rpart"), lags = 1:3),
     trafo_pipeop = po("fcst.targetdiff", lag = 1L)
   ))
   flrn$train(task, split$train)
@@ -187,7 +187,7 @@ test_that("targetdiff keeps truth aligned with the rows of a time-major keyed ba
   test = which(dt$t > 15L)
   flrn = as_learner(ppl(
     "targettrafo",
-    graph = RecursiveForecaster$new(lrn("regr.featureless"), lags = 1:2),
+    graph = recursive_forecaster(lrn("regr.featureless"), lags = 1:2),
     trafo_pipeop = po("fcst.targetdiff")
   ))
   flrn$train(task, which(dt$t <= 15L))
@@ -203,7 +203,7 @@ test_that("targetdiff works wrapping DirectForecaster", {
   split = partition(task, ratio = 0.8)
   flrn = as_learner(ppl(
     "targettrafo",
-    graph = DirectForecaster$new(lrn("regr.rpart"), lags = 1:3, horizons = length(split$test)),
+    graph = direct_forecaster(lrn("regr.rpart"), lags = 1:3, horizons = length(split$test)),
     trafo_pipeop = po("fcst.targetdiff", lag = 1L)
   ))
   flrn$train(task, split$train)

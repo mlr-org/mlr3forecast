@@ -226,7 +226,7 @@ test_that("targetboxcox works wrapping DirectForecaster on a keyed task", {
   test_dt[, "..step" := seq_len(.N), by = key]
   flrn = as_learner(ppl(
     "targettrafo",
-    graph = DirectForecaster$new(lrn("regr.rpart"), lags = 1:3, horizons = max(test_dt$..step)),
+    graph = direct_forecaster(lrn("regr.rpart"), lags = 1:3, horizons = max(test_dt$..step)),
     trafo_pipeop = po("fcst.targetboxcox")
   ))
   flrn$train(task, split$train)
@@ -242,7 +242,7 @@ test_that("targetboxcox keeps truth aligned when predict rows are not in time or
   task = tsk("airpassengers")
   flrn = as_learner(ppl(
     "targettrafo",
-    graph = RecursiveForecaster$new(lrn("regr.featureless"), lags = 1:3),
+    graph = recursive_forecaster(lrn("regr.featureless"), lags = 1:3),
     trafo_pipeop = po("fcst.targetboxcox", lambda = 0)
   ))
   flrn$train(task, 1:132)
@@ -254,7 +254,7 @@ test_that("targetboxcox works inside a DirectForecaster graph", {
   skip_if_not_installed("forecast")
   task = tsk("airpassengers")
   graph = ppl("targettrafo", graph = lrn("regr.featureless"), trafo_pipeop = po("fcst.targetboxcox"))
-  flrn = DirectForecaster$new(graph, lags = 1:3, horizons = 3L)
+  flrn = direct_forecaster(graph, lags = 1:3, horizons = 3L)
   flrn$train(task, 1:132)
   prediction = flrn$predict(task, 133:135)
   expect_numeric(prediction$response, any.missing = FALSE)
@@ -267,7 +267,7 @@ test_that("targetboxcox works wrapping DirectForecaster", {
   split = partition(task, ratio = 0.8)
   flrn = as_learner(ppl(
     "targettrafo",
-    graph = DirectForecaster$new(lrn("regr.rpart"), lags = 1:3, horizons = length(split$test)),
+    graph = direct_forecaster(lrn("regr.rpart"), lags = 1:3, horizons = length(split$test)),
     trafo_pipeop = po("fcst.targetboxcox")
   ))
   flrn$train(task, split$train)

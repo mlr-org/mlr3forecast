@@ -1,53 +1,30 @@
 #' @title Create a Direct Forecast Learner
 #'
 #' @description
-#' Function to create a [DirectForecaster] object.
-#' This is the recommended way to construct a direct forecaster.
-#' It is a thin wrapper around `DirectForecaster$new()`.
-#'
-#' A direct forecaster trains a separate regression model per forecast horizon,
+#' Creates a forecaster that trains a separate regression model per forecast horizon,
 #' so predictions never feed back into one another (no error accumulation).
 #' The same hyperparameters are used for every horizon.
 #' For the recursive strategy (a single iterated model) see [recursive_forecaster()].
 #'
-#' @template param_forecaster
+#' This is a shortcut for the graph
+#' `po("fcst.lags", lags = lags) %>>% po("fcst.direct", learner = learner, horizons = horizons)`
+#' converted to a learner.
+#' Build the graph yourself to use other features of the history, e.g. [mlr_pipeops_fcst.rolling],
+#' see [mlr_pipeops_fcst.direct].
+#'
+#' @inheritParams recursive_forecaster
 #' @param horizons (`integer()`)\cr
 #'   Either a single integer `H` (expanded to `1:H`) or an integer vector of specific horizons.
 #'   One learner is fitted per horizon.
-#' @return [DirectForecaster].
+#' @return [mlr3pipelines::GraphLearner].
 #' @export
 #' @examplesIf mlr3misc::require_namespaces("rpart", quietly = TRUE)
-#' library(mlr3pipelines)
-#'
 #' task = tsk("airpassengers")
 #' split = partition(task, ratio = 0.8)
 #'
-#' # one model per horizon
 #' flrn = direct_forecaster(lrn("regr.rpart"), lags = 1:3, horizons = length(split$test))
 #' flrn$train(task, split$train)
 #' flrn$predict(task, split$test)
-#'
-#' # lag and rolling features
-#' graph = po("fcst.lags", lags = 1:3) %>>%
-#'   po("fcst.rolling", window_sizes = 6L) %>>%
-#'   lrn("regr.rpart")
-#' flrn = direct_forecaster(graph, horizons = length(split$test))
-#' flrn$train(task, split$train)
-#' flrn$predict(task, split$test)
-direct_forecaster = function(
-  learner,
-  lags = NULL,
-  horizons,
-  id = NULL,
-  param_vals = list(),
-  predict_type = NULL
-) {
-  DirectForecaster$new(
-    learner = learner,
-    lags = lags,
-    horizons = horizons,
-    id = id,
-    param_vals = param_vals,
-    predict_type = predict_type
-  )
+direct_forecaster = function(learner, lags = NULL, horizons, id = NULL) {
+  fcst_graph_learner(PipeOpFcstDirect$new(learner, horizons = horizons), lags, id)
 }

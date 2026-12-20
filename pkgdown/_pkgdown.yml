@@ -45,12 +45,12 @@ reference:
   - title: Learners
     contents:
       - LearnerFcst
+      - recursive_forecaster
+      - direct_forecaster
       - Forecaster
       - RecursiveForecaster
-      - recursive_forecaster
-      - set_validate.Forecaster
       - DirectForecaster
-      - direct_forecaster
+      - set_validate.Forecaster
       - starts_with("mlr_learners")
   - title: Tasks
     contents:
@@ -71,6 +71,9 @@ reference:
   - title: Pipeline Operators
     contents:
       - starts_with("mlr_pipeops")
+      - PipeOpFcstHistory
+      - PipeOpFcstModel
+      - fcst_descriptor
       - starts_with("mlr_graphs")
   - title: Selectors
     contents:

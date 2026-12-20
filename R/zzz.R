@@ -47,7 +47,13 @@ register_task = register_item(mlr3forecast_tasks, "task")
 register_task_generator = register_item(mlr3forecast_task_generators, "task generator")
 register_learner = register_item(mlr3forecast_learners, "learner")
 register_measure = register_item(mlr3forecast_measures, "measure")
-register_po = register_item(mlr3forecast_pipeops, "pipeop")
+# `metainf` is a function that returns the arguments needed to construct the PipeOp, if it has any without a default
+register_po = function(name, constructor, metainf = NULL) {
+  if (name %chin% names(mlr3forecast_pipeops)) {
+    stopf("pipeop %s registered twice.", name)
+  }
+  mlr3forecast_pipeops[[name]] = list(constructor = constructor, metainf = metainf)
+}
 register_graph = register_item(mlr3forecast_graphs, "graph")
 
 register_mlr3 = function(...) {
@@ -92,7 +98,14 @@ register_mlr3 = function(...) {
 register_mlr3pipelines = function(...) {
   mlr_reflections = utils::getFromNamespace("mlr_reflections", ns = "mlr3")
   mlr_pipeops = utils::getFromNamespace("mlr_pipeops", ns = "mlr3pipelines")
-  iwalk(as.list(mlr3forecast_pipeops), function(constructor, name) mlr_pipeops$add(name, constructor))
+  iwalk(as.list(mlr3forecast_pipeops), function(item, name) {
+    # the dictionary stores the expression of `metainf`, so the arguments are passed as values
+    args = list(name, item$constructor)
+    if (!is.null(item$metainf)) {
+      args$metainf = item$metainf()
+    }
+    do.call(mlr_pipeops$add, args)
+  })
   mlr_graphs = utils::getFromNamespace("mlr_graphs", ns = "mlr3pipelines")
   iwalk(as.list(mlr3forecast_graphs), function(constructor, name) mlr_graphs$add(name, constructor))
   mlr_reflections$pipeops$valid_tags = union(mlr_reflections$pipeops$valid_tags, mlr3forecast_pipeop_tags)

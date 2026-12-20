@@ -5,23 +5,19 @@
 \alias{PipeOpFcstLags}
 \title{Create Lags of Target Variable}
 \description{
-Creates lagged versions of the target variable as new feature columns.
+Describes lagged versions of the target variable as feature columns of a forecaster.
 
-The lag \code{k} of a row is the target of the row \code{k} steps of the task's frequency earlier in the same series,
-looked up among the rows the PipeOp receives.
-It is \code{NA} where the PipeOp did not receive that row,
+The lag \code{k} of a row is the target of the row \code{k} steps of the task's frequency earlier in the same series.
+It is \code{NA} where the task does not contain that row,
 i.e., for the first rows of each series and after a gap in the series.
-No rows are dropped.
 
-Training and prediction work the same way, using the lags stored in the state at train time.
-To forecast with lags, put this PipeOp at the start of the graph of a \link{Forecaster} such as \link{RecursiveForecaster},
-which supplies the history of each series at predict time and drops the incomplete rows at train time.
-A forecaster reads \verb{$lookback} to pass on no more history than the features need.
+This PipeOp computes nothing when a graph is trained, see \link{PipeOpFcstHistory}.
+Place it in front of \link{mlr_pipeops_fcst.recursive} or \link{mlr_pipeops_fcst.direct},
+whose forecaster computes the lags on the history of each series and drops the incomplete rows at train time.
+To add the lags to a task yourself, call \verb{$transform()}.
 }
 \section{Parameters}{
 
-The parameters are the parameters inherited from \link[mlr3pipelines:PipeOpTaskPreproc]{mlr3pipelines::PipeOpTaskPreproc},
-as well as the following parameters:
 \itemize{
 \item \code{lags} :: \code{integer()}\cr
 The lags to create.
@@ -32,20 +28,15 @@ The lags to create.
 library(mlr3pipelines)
 task = tsk("airpassengers")
 po = po("fcst.lags", lags = 1:3)
-new_task = po$train(list(task))[[1L]]
-new_task$head()
+po$transform(task)$head()
+
+# in a graph, the lags are computed by the forecaster at its end
+graph = po \%>>\% po("fcst.recursive", learner = lrn("regr.featureless"))
+flrn = as_learner(graph)
+flrn$train(task, 1:132)$predict(task, 133:144)
 }
 \section{Super classes}{
-\code{\link[mlr3pipelines:PipeOp]{mlr3pipelines::PipeOp}} -> \code{\link[mlr3pipelines:PipeOpTaskPreproc]{mlr3pipelines::PipeOpTaskPreproc}} -> \code{PipeOpFcstLags}
-}
-\section{Active bindings}{
-  \if{html}{\out{<div class="r6-active-bindings">}}
-  \describe{
-    \item{\code{lookback}}{(\code{integer(1)})\cr
-Number of steps before a row that its features reach back, i.e., the largest lag.
-Read-only.}
-  }
-  \if{html}{\out{</div>}}
+\code{\link[mlr3pipelines:PipeOp]{mlr3pipelines::PipeOp}} -> \code{\link[mlr3forecast:PipeOpFcstHistory]{PipeOpFcstHistory}} -> \code{PipeOpFcstLags}
 }
 \section{Methods}{
 \subsection{Public methods}{
@@ -60,6 +51,7 @@ Read-only.}
   <li><span class="pkg-link" data-pkg="mlr3pipelines" data-topic="PipeOp" data-id="predict"><a href='../../mlr3pipelines/html/PipeOp.html#method-PipeOp-predict'><code>mlr3pipelines::PipeOp$predict()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="mlr3pipelines" data-topic="PipeOp" data-id="print"><a href='../../mlr3pipelines/html/PipeOp.html#method-PipeOp-print'><code>mlr3pipelines::PipeOp$print()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="mlr3pipelines" data-topic="PipeOp" data-id="train"><a href='../../mlr3pipelines/html/PipeOp.html#method-PipeOp-train'><code>mlr3pipelines::PipeOp$train()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="mlr3forecast" data-topic="PipeOpFcstHistory" data-id="transform"><a href='../../mlr3forecast/html/PipeOpFcstHistory.html#method-PipeOpFcstHistory-transform'><code>PipeOpFcstHistory$transform()</code></a></span></li>
 </ul>
 </details>}}
 \if{html}{\out{<hr>}}

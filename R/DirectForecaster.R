@@ -4,13 +4,16 @@
 #' A [Forecaster] that fits a separate learner for each forecast horizon.
 #' Unlike [RecursiveForecaster], predictions do not feed back into subsequent steps (no error accumulation).
 #'
-#' The features derived from the history of each series, e.g. lags of the target via `lags`,
+#' This is the learner inside [mlr_pipeops_fcst.direct], which is how it is usually used,
+#' e.g. via [direct_forecaster()].
+#' The features derived from the history of each series,
+#' described by the PipeOps in front of that PipeOp, e.g. [mlr_pipeops_fcst.lags],
 #' describe the series up to the forecast origin.
 #' The learner for horizon `h` is fitted to predict the target `h` steps after the origin from these features.
 #' For example, lags `1:3` are the lags `h:(h + 2)` of the target of the learner for horizon `h`,
 #' so at predict time only observed values are needed.
-#' All other features, e.g. date features created later in the graph, are those of the row to predict.
-#' See [Forecaster] for how to build a forecaster from a graph and how to use target transformations.
+#' All other features, e.g. date features, are those of the row to predict.
+#' See [Forecaster] for where preprocessing goes and how to use target transformations.
 #'
 #' @section Rows to predict:
 #' Rows that follow the last observation of their series are predicted by the learner for their horizon,
@@ -35,16 +38,13 @@
 #' task = tsk("airpassengers")
 #' split = partition(task, ratio = 0.8)
 #'
-#' # one model per horizon
-#' flrn = DirectForecaster$new(lrn("regr.rpart"), lags = 1:3, horizons = length(split$test))
-#' flrn$train(task, split$train)
-#' flrn$predict(task, split$test)
-#'
-#' # lag and rolling features
+#' # the forecaster is the learner of po("fcst.direct")
 #' graph = po("fcst.lags", lags = 1:3) %>>%
 #'   po("fcst.rolling", window_sizes = 6L) %>>%
-#'   lrn("regr.rpart")
-#' flrn = DirectForecaster$new(graph, horizons = length(split$test))
+#'   po("fcst.direct", learner = lrn("regr.rpart"), horizons = length(split$test))
+#' graph$pipeops$fcst.direct$learner
+#'
+#' flrn = as_learner(graph)
 #' flrn$train(task, split$train)
 #' flrn$predict(task, split$test)
 #' }
@@ -57,14 +57,7 @@ DirectForecaster = R6Class(
     #' @param horizons (`integer()`)\cr
     #'   Either a single integer `H` (expanded to `1:H`) or an integer vector of specific horizons.
     #'   One learner is fitted per horizon.
-    initialize = function(
-      learner,
-      lags = NULL,
-      horizons,
-      id = NULL,
-      param_vals = list(),
-      predict_type = NULL
-    ) {
+    initialize = function(learner, horizons, id = NULL, predict_type = NULL) {
       horizons = assert_integerish(
         horizons,
         lower = 1L,
@@ -77,10 +70,8 @@ DirectForecaster = R6Class(
 
       super$initialize(
         learner = learner,
-        lags = lags,
         id = id,
         suffix = "direct",
-        param_vals = param_vals,
         predict_type = predict_type,
         # one learner per horizon: validation and internal tuning have no single delegate, and importance(),
         # selected_features(), and oob_error() return one result per horizon instead of the single value the

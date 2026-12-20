@@ -5,10 +5,11 @@
 #' a single learner is fitted to predict the next step,
 #' then applied recursively, feeding each prediction back into the features of the next step.
 #'
+#' This is the learner inside [mlr_pipeops_fcst.recursive], which is how it is usually used,
+#' e.g. via [recursive_forecaster()].
 #' The learner is fitted on features derived from the history of each series,
-#' most commonly lags of the target via `lags`.
-#' See [Forecaster] for how to build a forecaster from a graph,
-#' which rows get fitted values, and how to use target transformations.
+#' described by the PipeOps in front of that PipeOp, e.g. [mlr_pipeops_fcst.lags].
+#' See [Forecaster] for where preprocessing goes, which rows get fitted values, and how to use target transformations.
 #'
 #' @section Rows to forecast:
 #' Each prediction needs the predictions of the steps before it.
@@ -22,7 +23,8 @@
 #'
 #' @section Validation and internal tuning:
 #' If `learner` has the `"validation"` property, the forecaster supports validation and internal tuning as well.
-#' Configure it with [set_validate.Forecaster()].
+#' Configure it with [mlr3::set_validate()] on the graph learner the forecaster is part of,
+#' or with [set_validate.Forecaster()] on the forecaster itself.
 #'
 #' @template param_forecaster
 #' @include Forecaster.R
@@ -32,16 +34,15 @@
 #' library(mlr3pipelines)
 #'
 #' task = tsk("airpassengers")
-#' flrn = RecursiveForecaster$new(lrn("regr.rpart"), lags = 1:3)
 #' split = partition(task, ratio = 0.8)
-#' flrn$train(task, split$train)
-#' flrn$predict(task, split$test)
 #'
-#' # lag and rolling features
+#' # the forecaster is the learner of po("fcst.recursive")
 #' graph = po("fcst.lags", lags = 1:3) %>>%
 #'   po("fcst.rolling", window_sizes = 6L) %>>%
-#'   lrn("regr.rpart")
-#' flrn = RecursiveForecaster$new(graph)
+#'   po("fcst.recursive", learner = lrn("regr.rpart"))
+#' graph$pipeops$fcst.recursive$learner
+#'
+#' flrn = as_learner(graph)
 #' flrn$train(task, split$train)
 #' flrn$predict(task, split$test)
 RecursiveForecaster = R6Class(
@@ -50,13 +51,11 @@ RecursiveForecaster = R6Class(
   public = list(
     #' @description
     #' Creates a new instance of this [R6][R6::R6Class] class.
-    initialize = function(learner, lags = NULL, id = NULL, param_vals = list(), predict_type = NULL) {
+    initialize = function(learner, id = NULL, predict_type = NULL) {
       super$initialize(
         learner = learner,
-        lags = lags,
         id = id,
         suffix = "recursive",
-        param_vals = param_vals,
         predict_type = predict_type,
         man = "mlr3forecast::RecursiveForecaster"
       )
@@ -78,7 +77,7 @@ RecursiveForecaster = R6Class(
 
     #' @field validate (`numeric(1)` | `"predefined"` | `"test"` | `NULL`)\cr
     #' How to construct the internal validation data, see [mlr3::Learner].
-    #' Configure it with [set_validate.Forecaster()], which also routes the validation data to `learner`.
+    #' Configure it with [mlr3::set_validate()], which also routes the validation data to `learner`.
     #' Can only be set if `learner` supports validation.
     validate = function(rhs) {
       if (!missing(rhs)) {
@@ -128,7 +127,7 @@ RecursiveForecaster = R6Class(
       # the features only need the known rows within their lookback before the first row to forecast of a series
       first = rep.int(Inf, max(index$series))
       first[frev(index$series[unknown])] = frev(index$step[unknown])
-      known = which(index$known & index$step >= first[index$series] - fcst_lookback(private$.features))
+      known = which(index$known & index$step >= first[index$series] - fcst_lookback(self$model$features))
 
       # step s of a series depends only on its history and earlier steps, so the series are predicted jointly per step
       preds = map(seq_len(max(h)), function(s) {

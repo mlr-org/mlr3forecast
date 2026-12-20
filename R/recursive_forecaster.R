@@ -1,47 +1,42 @@
 #' @title Create a Recursive Forecast Learner
 #'
 #' @description
-#' Function to create a [RecursiveForecaster] object.
-#' This is the recommended way to construct a recursive forecaster.
-#' It is a thin wrapper around `RecursiveForecaster$new()`.
-#'
-#' A recursive forecaster trains a single regression model and forecasts iteratively one step ahead,
+#' Creates a forecaster that trains a single regression model and forecasts iteratively one step ahead,
 #' feeding each prediction back into the features of the next step, e.g. the lags of the target.
 #' For the direct strategy (one model per horizon) see [direct_forecaster()].
 #'
-#' @template param_forecaster
-#' @return [RecursiveForecaster].
+#' This is a shortcut for the graph `po("fcst.lags", lags = lags) %>>% po("fcst.recursive", learner = learner)`
+#' converted to a learner.
+#' Build the graph yourself to use other features of the history, e.g. [mlr_pipeops_fcst.rolling],
+#' see [mlr_pipeops_fcst.recursive].
+#'
+#' @param learner ([mlr3::Learner] | [mlr3pipelines::Graph] | [mlr3pipelines::PipeOp])\cr
+#'   The regression learner to fit, or a graph ending in one.
+#' @param lags (`integer()` | `NULL`)\cr
+#'   Lags of the target to use as features.
+#'   `NULL` for a forecaster without features of the history.
+#' @param id (`character(1)` | `NULL`)\cr
+#'   Identifier of the graph learner.
+#'   Defaults to the id of the learner with the forecasting strategy as suffix, e.g. `"regr.rpart.recursive"`.
+#' @return [mlr3pipelines::GraphLearner].
 #' @export
 #' @examplesIf mlr3misc::require_namespaces("rpart", quietly = TRUE)
-#' library(mlr3pipelines)
-#'
 #' task = tsk("airpassengers")
 #' split = partition(task, ratio = 0.8)
 #'
-#' # wrap a regression learner with lag features
 #' flrn = recursive_forecaster(lrn("regr.rpart"), lags = 1:3)
 #' flrn$train(task, split$train)
 #' flrn$predict(task, split$test)
-#'
-#' # lag and rolling features
-#' graph = po("fcst.lags", lags = 1:3) %>>%
-#'   po("fcst.rolling", window_sizes = 6L) %>>%
-#'   lrn("regr.rpart")
-#' flrn = recursive_forecaster(graph)
-#' flrn$train(task, split$train)
-#' flrn$predict(task, split$test)
-recursive_forecaster = function(
-  learner,
-  lags = NULL,
-  id = NULL,
-  param_vals = list(),
-  predict_type = NULL
-) {
-  RecursiveForecaster$new(
-    learner = learner,
-    lags = lags,
-    id = id,
-    param_vals = param_vals,
-    predict_type = predict_type
-  )
+recursive_forecaster = function(learner, lags = NULL, id = NULL) {
+  fcst_graph_learner(PipeOpFcstRecursive$new(learner), lags, id)
+}
+
+# the graph learner of a forecaster PipeOp, with lags in front of it
+fcst_graph_learner = function(pipeop, lags, id) {
+  graph = as_graph(pipeop, clone = FALSE)
+  if (!is.null(lags)) {
+    lags = assert_integerish(lags, lower = 1L, any.missing = FALSE, min.len = 1L, unique = TRUE, coerce = TRUE)
+    graph = PipeOpFcstLags$new(param_vals = list(lags = lags)) %>>% graph
+  }
+  GraphLearner$new(graph, id = id %??% pipeop$learner$id, clone_graph = FALSE)
 }

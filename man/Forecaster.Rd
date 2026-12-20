@@ -7,49 +7,39 @@
 Abstract base class for learners that turn a regression learner into a forecaster,
 such as \link{RecursiveForecaster} and \link{DirectForecaster}.
 
-A forecaster is built from a regression learner,
-or from a \link[mlr3pipelines:Graph]{mlr3pipelines::Graph} that ends in one and starts with the PipeOps
-that derive features from the history of each series,
-e.g. \link{mlr_pipeops_fcst.lags} and \link{mlr_pipeops_fcst.rolling}:
+A forecaster is usually not constructed directly.
+It is the learner inside the PipeOps \link{mlr_pipeops_fcst.recursive} and \link{mlr_pipeops_fcst.direct},
+which stand at the end of a graph that describes the features of the history of each series:
 
-\if{html}{\out{<div class="sourceCode r">}}\preformatted{graph = po("fcst.lags", lags = 1:12) \%>>\% po("datefeatures") \%>>\% lrn("regr.rpart")
-flrn = RecursiveForecaster$new(graph)
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{graph = po("fcst.lags", lags = 1:12) \%>>\%
+  po("fcst.rolling", window_sizes = 6L) \%>>\%
+  po("fcst.recursive", learner = lrn("regr.rpart"))
+flrn = as_learner(graph)
 }\if{html}{\out{</div>}}
 
-The forecaster owns everything that depends on time.
+\code{\link[=recursive_forecaster]{recursive_forecaster()}} and \code{\link[=direct_forecaster]{direct_forecaster()}} build such a graph learner from a learner and lags.
+
+The PipeOps in front, e.g. \link{mlr_pipeops_fcst.lags} and \link{mlr_pipeops_fcst.rolling}, compute nothing themselves.
+They are handed to the forecaster when the graph is trained, see \code{\link[=fcst_descriptor]{fcst_descriptor()}},
+and the forecaster owns everything that depends on time.
 At train time it computes the history features on the training rows
 and drops the rows whose features are incomplete, i.e., the first rows of each series.
 At predict time it places the rows to predict after the observations it has stored from training,
 so that the features see the history of each series.
 The subclasses differ in how they forecast more than one step ahead.
 
-The hyperparameters are those of the PipeOps in the graph, prefixed with their ids,
-e.g. \code{fcst.lags.lags} and \code{regr.rpart.cp}.
+The hyperparameters are those of \code{learner}.
 }
-\section{Graph}{
+\section{Preprocessing}{
 
-The forecaster does not run the graph as a whole, as a graph can neither see the rows before those it is given
-nor feed predictions back into its features.
-It splits the graph into two parts instead:
-\itemize{
-\item The first part computes the features from the history of each series and is available as \verb{$features}.
-It consists of the PipeOps with a \code{lookback} field, i.e., \link{mlr_pipeops_fcst.lags} and \link{mlr_pipeops_fcst.rolling},
-and, if these are in parallel branches, the PipeOps up to the one that joins them,
-e.g. \link[mlr3pipelines:PipeOpFeatureUnion]{mlr3pipelines::PipeOpFeatureUnion}.
-The forecaster runs this part on the history of the series.
-\item The rest of the graph is fitted like a \link[mlr3pipelines:GraphLearner]{mlr3pipelines::GraphLearner} on the rows to fit or predict.
-}
+PipeOps that work row by row on the task, e.g. \link{mlr_pipeops_fcst.fourier} or date features,
+go in front of the PipeOps that describe the history features.
+PipeOps that need the history features as columns, e.g. scaling or feature selection,
+go into \code{learner}, which can be a graph:
 
-\verb{$graph} is the whole graph and \verb{$learner} the regression learner at its end.
-
-For this to work, the PipeOps that compute features from the history must come first in the graph.
-A graph in which other PipeOps come before them or run in a branch parallel to them is rejected.
-Everything else, e.g. \link{mlr_pipeops_fcst.fourier}, date features, scaling, or a target transformation,
-goes behind them.
-
-A custom PipeOp is treated as computing features from the history if it has a field \code{lookback}
-with the number of steps its features reach back, \code{Inf} for the whole series.
-Its features of a row may only depend on earlier rows of the series, and it must keep the rows it receives.
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{graph = po("fcst.lags", lags = 1:12) \%>>\%
+  po("fcst.recursive", learner = po("scale") \%>>\% lrn("regr.lm"))
+}\if{html}{\out{</div>}}
 }
 
 \section{Rows to predict}{
@@ -68,13 +58,13 @@ so they can only be predicted if \code{learner} supports missing values, e.g. by
 \section{Target transformations}{
 
 A target transformation that works row by row, e.g. \link{mlr_pipeops_fcst.targetscale},
-can be placed in the graph around the learner with \link[mlr3pipelines:ppl]{mlr3pipelines::ppl}\code{("targettrafo")}.
+can be placed in \code{learner} with \link[mlr3pipelines:ppl]{mlr3pipelines::ppl}\code{("targettrafo")}.
 The history features are then computed on the original scale and only the learner sees the transformed target.
 To compute the features on the transformed scale as well, or to use \link{mlr_pipeops_fcst.targetdiff},
-wrap the forecaster itself:
+wrap the whole graph:
 
 \if{html}{\out{<div class="sourceCode r">}}\preformatted{flrn = as_learner(ppl("targettrafo",
-  graph = RecursiveForecaster$new(lrn("regr.rpart"), lags = 1:12),
+  graph = recursive_forecaster(lrn("regr.rpart"), lags = 1:12),
   trafo_pipeop = po("fcst.targetdiff", lag = 1L)
 ))
 }\if{html}{\out{</div>}}
@@ -86,21 +76,15 @@ wrap the forecaster itself:
 \section{Active bindings}{
   \if{html}{\out{<div class="r6-active-bindings">}}
   \describe{
-    \item{\code{graph}}{(\link[mlr3pipelines:Graph]{mlr3pipelines::Graph})\cr
-The untrained graph of the forecaster, including the \link{mlr_pipeops_fcst.lags} PipeOp added by \code{lags}.
-Read-only.}
-
-    \item{\code{features}}{(\link[mlr3pipelines:Graph]{mlr3pipelines::Graph} | \code{NULL})\cr
-The first part of \verb{$graph}, which derives features from the history of each series,
-\code{NULL} if there is none.
-Read-only.}
+    \item{\code{features}}{(list of \link{PipeOpFcstHistory})\cr
+The PipeOps that describe the features of the history of each series the next training computes,
+in the order they are applied.
+\link{mlr_pipeops_fcst.recursive} and \link{mlr_pipeops_fcst.direct} set this field for the duration of the training
+to the PipeOps in front of them.
+The features a trained forecaster uses are stored in its model.}
 
     \item{\code{learner}}{(\link[mlr3:Learner]{mlr3::Learner})\cr
-The untrained base regression learner at the end of \verb{$graph}.
-Read-only.}
-
-    \item{\code{lags}}{(\code{integer()} | \code{NULL})\cr
-The lags of \link{mlr_pipeops_fcst.lags} in the graph, \code{NULL} if there is none.
+The untrained regression learner.
 Read-only.}
 
     \item{\code{native_model}}{(any)\cr
@@ -109,7 +93,7 @@ A forecaster with several fitted learners, e.g. \link{DirectForecaster}, returns
 Read-only.}
 
     \item{\code{param_set}}{(\link[paradox:ParamSet]{paradox::ParamSet})\cr
-The hyperparameters of the PipeOps in the graph.}
+The hyperparameters of \code{learner}.}
 
     \item{\code{predict_type}}{(\code{character(1)})\cr
 Stores the currently active predict type, e.g. \code{"response"}.
@@ -173,9 +157,7 @@ This is an abstract class, use \link{RecursiveForecaster} or \link{DirectForecas
     \preformatted{Forecaster$new(
   learner,
   suffix,
-  lags = NULL,
   id = NULL,
-  param_vals = list(),
   predict_type = NULL,
   exclude_properties = character(),
   man = NA_character_
@@ -187,18 +169,12 @@ This is an abstract class, use \link{RecursiveForecaster} or \link{DirectForecas
     \describe{
       \item{\code{learner}}{(\link[mlr3:Learner]{mlr3::Learner} | \link[mlr3pipelines:Graph]{mlr3pipelines::Graph} | \link[mlr3pipelines:PipeOp]{mlr3pipelines::PipeOp})\cr
 The regression learner to fit, or a graph ending in one.
-PipeOps that derive features from the history of each series,
-e.g. \link{mlr_pipeops_fcst.lags} and \link{mlr_pipeops_fcst.rolling}, must come first in the graph, see \link{Forecaster}.}
+PipeOps in the graph see the features of the history of each series as columns, see \link{Forecaster}.}
       \item{\code{suffix}}{(\code{character(1)})\cr
 Suffix of the default \code{id}.}
-      \item{\code{lags}}{(\code{integer()} | \code{NULL})\cr
-Lags of the target to use as features.
-Shortcut that adds \code{po("fcst.lags", lags = lags)} in front of \code{learner}.}
       \item{\code{id}}{(\code{character(1)} | \code{NULL})\cr
 Identifier for the new instance.
 Defaults to the id of the learner with the forecasting strategy as suffix, e.g. \code{"regr.rpart.recursive"}.}
-      \item{\code{param_vals}}{(named \code{list()})\cr
-Hyperparameter settings, overwriting those of \code{learner}.}
       \item{\code{predict_type}}{(\code{character(1)} | \code{NULL})\cr
 Predict type. Defaults to the predict type of \code{learner}.}
       \item{\code{exclude_properties}}{(\code{character()})\cr

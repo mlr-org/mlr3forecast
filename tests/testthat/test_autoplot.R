@@ -177,7 +177,7 @@ test_that("autoplot.PredictionFcst bridges a backtest from the last observation 
   skip_if_not_installed("ggplot2")
   skip_if_not_installed("rpart")
   task = tsk("airpassengers")
-  learner = RecursiveForecaster$new(lrn("regr.rpart"), lags = 1:3)$train(task, 1:132)
+  learner = recursive_forecaster(lrn("regr.rpart"), lags = 1:3)$train(task, 1:132)
   g = ggplot2::autoplot(learner$predict(task, 133:144), task = task)
   forecast = g$data[g$data$..type == "forecast"]
   expect_shape(forecast, nrow = 13L)

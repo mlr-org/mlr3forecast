@@ -17,7 +17,7 @@ Matches features named \verb{\{target\}_lag_\{i\}} where \code{{target}} is the 
 library(mlr3pipelines)
 task = tsk("airpassengers")
 pop = po("fcst.lags", lags = 1:3)
-new_task = pop$train(list(task))[[1L]]
+new_task = pop$transform(task)
 selector_fcst_lags()(new_task)
 }
 \seealso{

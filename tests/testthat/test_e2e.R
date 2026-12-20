@@ -93,7 +93,7 @@ test_that("AutoTuner on RecursiveForecaster", {
   skip_on_cran()
   skip_if_not_installed("mlr3tuning")
   flrn = recursive_forecaster(lrn("regr.rpart"), lags = 1:3)
-  flrn$param_set$set_values(regr.rpart.cp = to_tune(0.001, 0.1, logscale = TRUE))
+  flrn$param_set$set_values(fcst.recursive.cp = to_tune(0.001, 0.1, logscale = TRUE))
   at = mlr3tuning::AutoTuner$new(
     learner = flrn,
     resampling = rsmp("fcst.holdout", ratio = 0.8),
@@ -109,7 +109,7 @@ test_that("AutoTuner on DirectForecaster", {
   skip_on_cran()
   skip_if_not_installed("mlr3tuning")
   flrn = direct_forecaster(lrn("regr.rpart"), lags = 1:3, horizons = 29)
-  flrn$param_set$set_values(regr.rpart.cp = to_tune(0.001, 0.1, logscale = TRUE))
+  flrn$param_set$set_values(fcst.direct.cp = to_tune(0.001, 0.1, logscale = TRUE))
   at = mlr3tuning::AutoTuner$new(
     learner = flrn,
     resampling = rsmp("fcst.holdout", ratio = 0.8),

@@ -40,11 +40,11 @@
 #' `r format_bib("box1964analysis", "guerrero1993time")`
 #'
 #' @section Limitations:
-#' Inside the graph of a [Forecaster] such as [RecursiveForecaster] only the target of the learner is transformed,
+#' Inside the `learner` of a [Forecaster] such as [RecursiveForecaster] only the target of the learner is transformed,
 #' while lag and rolling features are still computed from the original target.
 #' With `lambda = NULL`, each horizon's model of a [DirectForecaster] then estimates its own `lambda`
 #' from the rows it is trained on.
-#' To transform the features as well, wrap the forecaster itself with `ppl("targettrafo", ...)`.
+#' To transform the features as well, wrap the graph learner of the forecaster with `ppl("targettrafo", ...)`.
 #'
 #' @export
 #' @examplesIf mlr3misc::require_namespaces(c("rpart", "forecast"), quietly = TRUE)
@@ -53,7 +53,7 @@
 #' task = tsk("airpassengers")
 #' split = partition(task, ratio = 0.8)
 #' flrn = as_learner(ppl("targettrafo",
-#'   graph = DirectForecaster$new(lrn("regr.rpart"), lags = 1:3, horizons = length(split$test)),
+#'   graph = direct_forecaster(lrn("regr.rpart"), lags = 1:3, horizons = length(split$test)),
 #'   trafo_pipeop = po("fcst.targetboxcox")
 #' ))
 #' flrn$train(task, split$train)

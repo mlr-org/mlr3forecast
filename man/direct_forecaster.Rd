@@ -4,69 +4,45 @@
 \alias{direct_forecaster}
 \title{Create a Direct Forecast Learner}
 \usage{
-direct_forecaster(
-  learner,
-  lags = NULL,
-  horizons,
-  id = NULL,
-  param_vals = list(),
-  predict_type = NULL
-)
+direct_forecaster(learner, lags = NULL, horizons, id = NULL)
 }
 \arguments{
 \item{learner}{(\link[mlr3:Learner]{mlr3::Learner} | \link[mlr3pipelines:Graph]{mlr3pipelines::Graph} | \link[mlr3pipelines:PipeOp]{mlr3pipelines::PipeOp})\cr
-The regression learner to fit, or a graph ending in one.
-PipeOps that derive features from the history of each series,
-e.g. \link{mlr_pipeops_fcst.lags} and \link{mlr_pipeops_fcst.rolling}, must come first in the graph, see \link{Forecaster}.}
+The regression learner to fit, or a graph ending in one.}
 
 \item{lags}{(\code{integer()} | \code{NULL})\cr
 Lags of the target to use as features.
-Shortcut that adds \code{po("fcst.lags", lags = lags)} in front of \code{learner}.}
+\code{NULL} for a forecaster without features of the history.}
 
 \item{horizons}{(\code{integer()})\cr
 Either a single integer \code{H} (expanded to \code{1:H}) or an integer vector of specific horizons.
 One learner is fitted per horizon.}
 
 \item{id}{(\code{character(1)} | \code{NULL})\cr
-Identifier for the new instance.
+Identifier of the graph learner.
 Defaults to the id of the learner with the forecasting strategy as suffix, e.g. \code{"regr.rpart.recursive"}.}
-
-\item{param_vals}{(named \code{list()})\cr
-Hyperparameter settings, overwriting those of \code{learner}.}
-
-\item{predict_type}{(\code{character(1)} | \code{NULL})\cr
-Predict type. Defaults to the predict type of \code{learner}.}
 }
 \value{
-\link{DirectForecaster}.
+\link[mlr3pipelines:GraphLearner]{mlr3pipelines::GraphLearner}.
 }
 \description{
-Function to create a \link{DirectForecaster} object.
-This is the recommended way to construct a direct forecaster.
-It is a thin wrapper around \code{DirectForecaster$new()}.
-
-A direct forecaster trains a separate regression model per forecast horizon,
+Creates a forecaster that trains a separate regression model per forecast horizon,
 so predictions never feed back into one another (no error accumulation).
 The same hyperparameters are used for every horizon.
 For the recursive strategy (a single iterated model) see \code{\link[=recursive_forecaster]{recursive_forecaster()}}.
+
+This is a shortcut for the graph
+\code{po("fcst.lags", lags = lags) \%>>\% po("fcst.direct", learner = learner, horizons = horizons)}
+converted to a learner.
+Build the graph yourself to use other features of the history, e.g. \link{mlr_pipeops_fcst.rolling},
+see \link{mlr_pipeops_fcst.direct}.
 }
 \examples{
 \dontshow{if (mlr3misc::require_namespaces("rpart", quietly = TRUE)) withAutoprint(\{ # examplesIf}
-library(mlr3pipelines)
-
 task = tsk("airpassengers")
 split = partition(task, ratio = 0.8)
 
-# one model per horizon
 flrn = direct_forecaster(lrn("regr.rpart"), lags = 1:3, horizons = length(split$test))
-flrn$train(task, split$train)
-flrn$predict(task, split$test)
-
-# lag and rolling features
-graph = po("fcst.lags", lags = 1:3) \%>>\%
-  po("fcst.rolling", window_sizes = 6L) \%>>\%
-  lrn("regr.rpart")
-flrn = direct_forecaster(graph, horizons = length(split$test))
 flrn$train(task, split$train)
 flrn$predict(task, split$test)
 \dontshow{\}) # examplesIf}
