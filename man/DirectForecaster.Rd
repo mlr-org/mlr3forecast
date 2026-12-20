@@ -7,13 +7,13 @@
 A \link{Forecaster} that fits a separate learner for each forecast horizon.
 Unlike \link{RecursiveForecaster}, predictions do not feed back into subsequent steps (no error accumulation).
 
-The features that \code{features} derives from the history of each series, e.g. lags of the target via \code{lags},
+The features derived from the history of each series, e.g. lags of the target via \code{lags},
 describe the series up to the forecast origin.
 The learner for horizon \code{h} is fitted to predict the target \code{h} steps after the origin from these features.
 For example, lags \code{1:3} are the lags \code{h:(h + 2)} of the target of the learner for horizon \code{h},
 so at predict time only observed values are needed.
-All other features, e.g. those created in the graph of \code{learner}, are those of the row to predict.
-See \link{Forecaster} for how \code{features} and \code{learner} work together and how to use target transformations.
+All other features, e.g. date features created later in the graph, are those of the row to predict.
+See \link{Forecaster} for how to build a forecaster from a graph and how to use target transformations.
 }
 \section{Rows to predict}{
 
@@ -45,8 +45,10 @@ flrn$train(task, split$train)
 flrn$predict(task, split$test)
 
 # lag and rolling features
-features = po("fcst.lags", lags = 1:3) \%>>\% po("fcst.rolling", window_sizes = 6L)
-flrn = DirectForecaster$new(lrn("regr.rpart"), horizons = length(split$test), features = features)
+graph = po("fcst.lags", lags = 1:3) \%>>\%
+  po("fcst.rolling", window_sizes = 6L) \%>>\%
+  lrn("regr.rpart")
+flrn = DirectForecaster$new(graph, horizons = length(split$test))
 flrn$train(task, split$train)
 flrn$predict(task, split$test)
 }
@@ -102,7 +104,6 @@ Read-only.}
   learner,
   lags = NULL,
   horizons,
-  features = NULL,
   id = NULL,
   param_vals = list(),
   predict_type = NULL
@@ -113,20 +114,20 @@ Read-only.}
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{learner}}{(\link[mlr3:Learner]{mlr3::Learner} | \link[mlr3pipelines:Graph]{mlr3pipelines::Graph} | \link[mlr3pipelines:PipeOp]{mlr3pipelines::PipeOp})\cr
-The regression learner to fit, or a graph ending in one.}
+The regression learner to fit, or a graph ending in one.
+PipeOps that derive features from the history of each series,
+e.g. \link{mlr_pipeops_fcst.lags} and \link{mlr_pipeops_fcst.rolling}, must come first in the graph, see \link{Forecaster}.}
       \item{\code{lags}}{(\code{integer()} | \code{NULL})\cr
 Lags of the target to use as features.
-Shortcut that adds \code{po("fcst.lags", lags = lags)} in front of \code{features}.}
+Shortcut that adds \code{po("fcst.lags", lags = lags)} in front of \code{learner}.}
       \item{\code{horizons}}{(\code{integer()})\cr
 Either a single integer \code{H} (expanded to \code{1:H}) or an integer vector of specific horizons.
 One learner is fitted per horizon.}
-      \item{\code{features}}{(\link[mlr3pipelines:Graph]{mlr3pipelines::Graph} | \link[mlr3pipelines:PipeOp]{mlr3pipelines::PipeOp} | \code{NULL})\cr
-PipeOps that derive features from the history of each series, e.g. \link{mlr_pipeops_fcst.rolling}.}
       \item{\code{id}}{(\code{character(1)} | \code{NULL})\cr
 Identifier for the new instance.
-Defaults to the id of \code{learner} with the forecasting strategy as suffix, e.g. \code{"regr.rpart.recursive"}.}
+Defaults to the id of the learner with the forecasting strategy as suffix, e.g. \code{"regr.rpart.recursive"}.}
       \item{\code{param_vals}}{(named \code{list()})\cr
-Hyperparameter settings, overwriting those of \code{features} and \code{learner}.}
+Hyperparameter settings, overwriting those of \code{learner}.}
       \item{\code{predict_type}}{(\code{character(1)} | \code{NULL})\cr
 Predict type. Defaults to the predict type of \code{learner}.}
     }

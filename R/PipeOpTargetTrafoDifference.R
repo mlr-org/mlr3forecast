@@ -15,7 +15,7 @@
 #'   Lag to difference at. Default `1L`.
 #'
 #' @section Limitations:
-#' This PipeOp must not be placed inside the `learner` of a [Forecaster] such as [RecursiveForecaster] or
+#' This PipeOp must not be placed inside the graph of a [Forecaster] such as [RecursiveForecaster] or
 #' [DirectForecaster] and is rejected at construction.
 #' Use it inside a plain [mlr3pipelines::GraphLearner] via `ppl("targettrafo", ...)`,
 #' or wrap the forecaster itself with `ppl("targettrafo", ...)` so all horizons are inverted together.

@@ -5,9 +5,9 @@
 #' a single learner is fitted to predict the next step,
 #' then applied recursively, feeding each prediction back into the features of the next step.
 #'
-#' The learner is fitted on the features that `features` derives from the history of each series,
+#' The learner is fitted on features derived from the history of each series,
 #' most commonly lags of the target via `lags`.
-#' See [Forecaster] for how `features` and `learner` work together,
+#' See [Forecaster] for how to build a forecaster from a graph,
 #' which rows get fitted values, and how to use target transformations.
 #'
 #' @section Rows to forecast:
@@ -38,8 +38,10 @@
 #' flrn$predict(task, split$test)
 #'
 #' # lag and rolling features
-#' features = po("fcst.lags", lags = 1:3) %>>% po("fcst.rolling", window_sizes = 6L)
-#' flrn = RecursiveForecaster$new(lrn("regr.rpart"), features = features)
+#' graph = po("fcst.lags", lags = 1:3) %>>%
+#'   po("fcst.rolling", window_sizes = 6L) %>>%
+#'   lrn("regr.rpart")
+#' flrn = RecursiveForecaster$new(graph)
 #' flrn$train(task, split$train)
 #' flrn$predict(task, split$test)
 RecursiveForecaster = R6Class(
@@ -48,10 +50,9 @@ RecursiveForecaster = R6Class(
   public = list(
     #' @description
     #' Creates a new instance of this [R6][R6::R6Class] class.
-    initialize = function(learner, lags = NULL, features = NULL, id = NULL, param_vals = list(), predict_type = NULL) {
+    initialize = function(learner, lags = NULL, id = NULL, param_vals = list(), predict_type = NULL) {
       super$initialize(
         learner = learner,
-        features = features,
         lags = lags,
         id = id,
         suffix = "recursive",

@@ -93,7 +93,7 @@ test_that("direct_forecaster helper works", {
   expect_identical(learner$lags, 1:3)
   expect_identical(learner$horizons, 1:3)
 
-  learner = direct_forecaster(lrn("regr.rpart"), horizons = 2L, features = po("fcst.rolling"), id = "x")
+  learner = direct_forecaster(po("fcst.rolling") %>>% lrn("regr.rpart"), horizons = 2L, id = "x")
   expect_identical(learner$id, "x")
   expect_identical(learner$features$ids(), "fcst.rolling")
 })
@@ -108,15 +108,11 @@ test_that("DirectForecaster print", {
 test_that("DirectForecaster uses the history features of the forecast origin for rolling windows", {
   task = tsk("airpassengers")
   y = task$truth()
-  features = po("fcst.rolling", funs = "mean", window_sizes = c(3L, Inf))
-  learner = DirectForecaster$new(LearnerRegrEcho$new("passengers_roll_mean_3"), features = features, horizons = 4L)
+  rolling = po("fcst.rolling", funs = "mean", window_sizes = c(3L, Inf))
+  learner = DirectForecaster$new(rolling %>>% LearnerRegrEcho$new("passengers_roll_mean_3"), horizons = 4L)
   learner$train(task, 1:132)
   expect_equal(learner$predict(task, 133:136)$response, rep(mean(y[130:132]), 4L))
-  learner = DirectForecaster$new(
-    LearnerRegrEcho$new("passengers_roll_mean_expanding"),
-    features = features,
-    horizons = 4L
-  )
+  learner = DirectForecaster$new(rolling %>>% LearnerRegrEcho$new("passengers_roll_mean_expanding"), horizons = 4L)
   learner$train(task, 1:132)
   expect_equal(learner$predict(task, 133:136)$response, rep(mean(y[1:132]), 4L))
 })

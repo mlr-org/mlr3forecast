@@ -74,7 +74,7 @@ Use an integer order column with \code{period = 5} instead.
 
 \section{Limitations}{
 
-Inside the \code{learner} of a \link{Forecaster} such as \link{RecursiveForecaster} only the target of the learner is transformed,
+Inside the graph of a \link{Forecaster} such as \link{RecursiveForecaster} only the target of the learner is transformed,
 while lag and rolling features are still computed from the original target.
 With \code{lambda = NULL}, each horizon's model of a \link{DirectForecaster} then estimates its own \code{lambda}
 from the rows it is trained on.

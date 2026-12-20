@@ -17,7 +17,8 @@ No rows are dropped.
 
 Training and prediction work the same way, using the \code{funs}, \code{window_sizes}, and \code{lag} stored in the state at train
 time.
-To forecast with rolling features, pass this PipeOp as \code{features} to a \link{Forecaster} such as \link{RecursiveForecaster},
+To forecast with rolling features, put this PipeOp at the start of the graph of a \link{Forecaster}
+such as \link{RecursiveForecaster},
 which supplies the history of each series at predict time and drops the incomplete rows at train time.
 A forecaster reads \verb{$lookback} to pass on no more history than the features need.
 }

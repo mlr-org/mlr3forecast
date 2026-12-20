@@ -14,7 +14,8 @@
 #'
 #' Training and prediction work the same way, using the `funs`, `window_sizes`, and `lag` stored in the state at train
 #' time.
-#' To forecast with rolling features, pass this PipeOp as `features` to a [Forecaster] such as [RecursiveForecaster],
+#' To forecast with rolling features, put this PipeOp at the start of the graph of a [Forecaster]
+#' such as [RecursiveForecaster],
 #' which supplies the history of each series at predict time and drops the incomplete rows at train time.
 #' A forecaster reads `$lookback` to pass on no more history than the features need.
 #'

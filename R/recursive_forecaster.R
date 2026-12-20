@@ -24,14 +24,15 @@
 #' flrn$predict(task, split$test)
 #'
 #' # lag and rolling features
-#' features = po("fcst.lags", lags = 1:3) %>>% po("fcst.rolling", window_sizes = 6L)
-#' flrn = recursive_forecaster(lrn("regr.rpart"), features = features)
+#' graph = po("fcst.lags", lags = 1:3) %>>%
+#'   po("fcst.rolling", window_sizes = 6L) %>>%
+#'   lrn("regr.rpart")
+#' flrn = recursive_forecaster(graph)
 #' flrn$train(task, split$train)
 #' flrn$predict(task, split$test)
 recursive_forecaster = function(
   learner,
   lags = NULL,
-  features = NULL,
   id = NULL,
   param_vals = list(),
   predict_type = NULL
@@ -39,7 +40,6 @@ recursive_forecaster = function(
   RecursiveForecaster$new(
     learner = learner,
     lags = lags,
-    features = features,
     id = id,
     param_vals = param_vals,
     predict_type = predict_type

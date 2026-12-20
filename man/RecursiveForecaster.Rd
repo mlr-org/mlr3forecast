@@ -8,9 +8,9 @@ A \link{Forecaster} for iterative one-step-ahead forecasting:
 a single learner is fitted to predict the next step,
 then applied recursively, feeding each prediction back into the features of the next step.
 
-The learner is fitted on the features that \code{features} derives from the history of each series,
+The learner is fitted on features derived from the history of each series,
 most commonly lags of the target via \code{lags}.
-See \link{Forecaster} for how \code{features} and \code{learner} work together,
+See \link{Forecaster} for how to build a forecaster from a graph,
 which rows get fitted values, and how to use target transformations.
 }
 \section{Rows to forecast}{
@@ -44,8 +44,10 @@ flrn$train(task, split$train)
 flrn$predict(task, split$test)
 
 # lag and rolling features
-features = po("fcst.lags", lags = 1:3) \%>>\% po("fcst.rolling", window_sizes = 6L)
-flrn = RecursiveForecaster$new(lrn("regr.rpart"), features = features)
+graph = po("fcst.lags", lags = 1:3) \%>>\%
+  po("fcst.rolling", window_sizes = 6L) \%>>\%
+  lrn("regr.rpart")
+flrn = RecursiveForecaster$new(graph)
 flrn$train(task, split$train)
 flrn$predict(task, split$test)
 \dontshow{\}) # examplesIf}
@@ -111,7 +113,6 @@ Read-only.}
     \preformatted{RecursiveForecaster$new(
   learner,
   lags = NULL,
-  features = NULL,
   id = NULL,
   param_vals = list(),
   predict_type = NULL
@@ -122,17 +123,17 @@ Read-only.}
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{learner}}{(\link[mlr3:Learner]{mlr3::Learner} | \link[mlr3pipelines:Graph]{mlr3pipelines::Graph} | \link[mlr3pipelines:PipeOp]{mlr3pipelines::PipeOp})\cr
-The regression learner to fit, or a graph ending in one.}
+The regression learner to fit, or a graph ending in one.
+PipeOps that derive features from the history of each series,
+e.g. \link{mlr_pipeops_fcst.lags} and \link{mlr_pipeops_fcst.rolling}, must come first in the graph, see \link{Forecaster}.}
       \item{\code{lags}}{(\code{integer()} | \code{NULL})\cr
 Lags of the target to use as features.
-Shortcut that adds \code{po("fcst.lags", lags = lags)} in front of \code{features}.}
-      \item{\code{features}}{(\link[mlr3pipelines:Graph]{mlr3pipelines::Graph} | \link[mlr3pipelines:PipeOp]{mlr3pipelines::PipeOp} | \code{NULL})\cr
-PipeOps that derive features from the history of each series, e.g. \link{mlr_pipeops_fcst.rolling}.}
+Shortcut that adds \code{po("fcst.lags", lags = lags)} in front of \code{learner}.}
       \item{\code{id}}{(\code{character(1)} | \code{NULL})\cr
 Identifier for the new instance.
-Defaults to the id of \code{learner} with the forecasting strategy as suffix, e.g. \code{"regr.rpart.recursive"}.}
+Defaults to the id of the learner with the forecasting strategy as suffix, e.g. \code{"regr.rpart.recursive"}.}
       \item{\code{param_vals}}{(named \code{list()})\cr
-Hyperparameter settings, overwriting those of \code{features} and \code{learner}.}
+Hyperparameter settings, overwriting those of \code{learner}.}
       \item{\code{predict_type}}{(\code{character(1)} | \code{NULL})\cr
 Predict type. Defaults to the predict type of \code{learner}.}
     }

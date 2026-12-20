@@ -30,8 +30,7 @@ test_that("RecursiveForecaster feeds its predictions back into the features", {
 
   # features with a limited lookback are computed on the trimmed history
   learner = RecursiveForecaster$new(
-    LearnerRegrEcho$new("passengers_roll_mean_3"),
-    features = po("fcst.rolling", funs = "mean", window_sizes = 3L)
+    po("fcst.rolling", funs = "mean", window_sizes = 3L) %>>% LearnerRegrEcho$new("passengers_roll_mean_3")
   )
   learner$train(task, 1:132)
   history = y[1:132]
@@ -125,19 +124,15 @@ test_that("recursive_forecaster helper works", {
   expect_class(learner, "RecursiveForecaster")
   expect_identical(learner$lags, 1:3)
 
-  learner = recursive_forecaster(
-    lrn("regr.rpart"),
-    features = po("fcst.rolling"),
-    id = "x",
-    param_vals = list(regr.rpart.cp = 0.1)
-  )
+  graph = po("fcst.rolling") %>>% lrn("regr.rpart")
+  learner = recursive_forecaster(graph, id = "x", param_vals = list(regr.rpart.cp = 0.1))
   expect_identical(learner$id, "x")
   expect_identical(learner$features$ids(), "fcst.rolling")
   expect_identical(learner$param_set$values$regr.rpart.cp, 0.1)
 })
 
 test_that("RecursiveForecaster print", {
-  learner = RecursiveForecaster$new(lrn("regr.rpart"), lags = 1:3, features = po("fcst.rolling"))
+  learner = RecursiveForecaster$new(po("fcst.rolling") %>>% lrn("regr.rpart"), lags = 1:3)
   out = capture.output(print(learner))
   expect_match(out, "Features: fcst.lags and fcst.rolling", all = FALSE, fixed = TRUE)
   expect_match(out, "Lags: 1, 2, and 3", all = FALSE, fixed = TRUE)
@@ -189,7 +184,7 @@ test_that("RecursiveForecaster supports validation", {
   learner = recursive_forecaster(make_property_stub_learner(), lags = 1:3)
   set_validate(learner, validate = 0.2)
   expect_identical(learner$validate, 0.2)
-  expect_identical(learner$learner$graph$pipeops$regr.stub$validate, "predefined")
+  expect_identical(learner$graph$pipeops$regr.stub$validate, "predefined")
 
   learner$train(task)
   expect_named(learner$internal_valid_scores, "regr.stub.mse")
@@ -205,7 +200,7 @@ test_that("RecursiveForecaster supports validation", {
 
   set_validate(learner, validate = NULL)
   expect_null(learner$validate)
-  expect_null(learner$learner$graph$pipeops$regr.stub$validate)
+  expect_null(learner$graph$pipeops$regr.stub$validate)
   learner$train(task)
   expect_null(learner$internal_valid_scores)
 })

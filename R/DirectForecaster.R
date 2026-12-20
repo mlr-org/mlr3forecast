@@ -4,13 +4,13 @@
 #' A [Forecaster] that fits a separate learner for each forecast horizon.
 #' Unlike [RecursiveForecaster], predictions do not feed back into subsequent steps (no error accumulation).
 #'
-#' The features that `features` derives from the history of each series, e.g. lags of the target via `lags`,
+#' The features derived from the history of each series, e.g. lags of the target via `lags`,
 #' describe the series up to the forecast origin.
 #' The learner for horizon `h` is fitted to predict the target `h` steps after the origin from these features.
 #' For example, lags `1:3` are the lags `h:(h + 2)` of the target of the learner for horizon `h`,
 #' so at predict time only observed values are needed.
-#' All other features, e.g. those created in the graph of `learner`, are those of the row to predict.
-#' See [Forecaster] for how `features` and `learner` work together and how to use target transformations.
+#' All other features, e.g. date features created later in the graph, are those of the row to predict.
+#' See [Forecaster] for how to build a forecaster from a graph and how to use target transformations.
 #'
 #' @section Rows to predict:
 #' Rows that follow the last observation of their series are predicted by the learner for their horizon,
@@ -41,8 +41,10 @@
 #' flrn$predict(task, split$test)
 #'
 #' # lag and rolling features
-#' features = po("fcst.lags", lags = 1:3) %>>% po("fcst.rolling", window_sizes = 6L)
-#' flrn = DirectForecaster$new(lrn("regr.rpart"), horizons = length(split$test), features = features)
+#' graph = po("fcst.lags", lags = 1:3) %>>%
+#'   po("fcst.rolling", window_sizes = 6L) %>>%
+#'   lrn("regr.rpart")
+#' flrn = DirectForecaster$new(graph, horizons = length(split$test))
 #' flrn$train(task, split$train)
 #' flrn$predict(task, split$test)
 #' }
@@ -59,7 +61,6 @@ DirectForecaster = R6Class(
       learner,
       lags = NULL,
       horizons,
-      features = NULL,
       id = NULL,
       param_vals = list(),
       predict_type = NULL
@@ -76,7 +77,6 @@ DirectForecaster = R6Class(
 
       super$initialize(
         learner = learner,
-        features = features,
         lags = lags,
         id = id,
         suffix = "direct",

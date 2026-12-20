@@ -40,7 +40,7 @@
 #' `r format_bib("box1964analysis", "guerrero1993time")`
 #'
 #' @section Limitations:
-#' Inside the `learner` of a [Forecaster] such as [RecursiveForecaster] only the target of the learner is transformed,
+#' Inside the graph of a [Forecaster] such as [RecursiveForecaster] only the target of the learner is transformed,
 #' while lag and rolling features are still computed from the original target.
 #' With `lambda = NULL`, each horizon's model of a [DirectForecaster] then estimates its own `lambda`
 #' from the rows it is trained on.
