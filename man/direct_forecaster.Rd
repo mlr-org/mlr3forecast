@@ -4,7 +4,7 @@
 \alias{direct_forecaster}
 \title{Create a Direct Forecast Learner}
 \usage{
-direct_forecaster(learner, lags = NULL, horizons, id = NULL)
+direct_forecaster(learner, lags, horizons, id = NULL)
 }
 \arguments{
 \item{learner}{(\link[mlr3:Learner]{mlr3::Learner} | \link[mlr3pipelines:Graph]{mlr3pipelines::Graph} | \link[mlr3pipelines:PipeOp]{mlr3pipelines::PipeOp})\cr
@@ -12,7 +12,8 @@ The regression learner to fit, or a graph ending in one.}
 
 \item{lags}{(\code{integer()} | \code{NULL})\cr
 Lags of the target to use as features.
-\code{NULL} for a forecaster without features of the history.}
+\code{NULL} for a forecaster without features of the history,
+which only makes sense if the task has other features or \code{learner} needs none.}
 
 \item{horizons}{(\code{integer()})\cr
 Either a single integer \code{H} (expanded to \code{1:H}) or an integer vector of specific horizons.

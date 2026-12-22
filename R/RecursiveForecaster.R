@@ -22,9 +22,25 @@
 #' For calibrated multi-step intervals, prefer [DirectForecaster].
 #'
 #' @section Validation and internal tuning:
-#' If `learner` has the `"validation"` property, the forecaster supports validation and internal tuning as well.
+#' If `learner` has the `"validation"` property, the forecaster supports validation and internal tuning as well,
+#' e.g. early stopping.
 #' Configure it with [mlr3::set_validate()] on the graph learner the forecaster is part of,
 #' or with [set_validate.Forecaster()] on the forecaster itself.
+#'
+#' Internal tuning currently does not work for a graph learner inside another graph learner,
+#' which is a limitation of \CRANpkg{mlr3pipelines}.
+#' This affects two setups:
+#'
+#' * The graph learner of the forecaster is placed in another graph, e.g. in `ppl("targettrafo")`.
+#'   Combine the graphs instead, i.e., pass the graph of the forecaster and not the graph learner, see [Forecaster].
+#' * `learner` is a graph, e.g. to preprocess the features of the history.
+#'   Use the forecaster without a graph around it instead and set its features directly.
+#'   The parameters of the features are then not part of the parameter set and cannot be tuned.
+#'
+#' ```r
+#' flrn = RecursiveForecaster$new(po("scale") %>>% lrn("regr.xgboost"))
+#' flrn$features = list(po("fcst.lags", lags = 1:12))
+#' ```
 #'
 #' @template param_forecaster
 #' @include Forecaster.R

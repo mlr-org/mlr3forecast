@@ -82,6 +82,9 @@ test_that("Forecaster stores the features in the model", {
     expected = learner$predict(task, 133:144)$response
     expect_identical(map_chr(learner$model$features, "id"), "fcst.lags")
     # features changed after training do not affect the trained model
+    expect_false(identical(learner$model$features[[1L]], learner$features[[1L]]))
+    learner$features[[1L]]$param_set$set_values(lags = 1:5)
+    expect_identical(learner$predict(task, 133:144)$response, expected)
     learner$features = list(po("fcst.lags", lags = 1:2))
     expect_identical(learner$predict(task, 133:144)$response, expected)
     # a learner that only received the state predicts with the features of the model

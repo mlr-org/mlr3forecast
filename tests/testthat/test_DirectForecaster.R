@@ -98,10 +98,14 @@ test_that("DirectForecaster uses the history features of the forecast origin for
   task = tsk("airpassengers")
   y = task$truth()
   rolling = po("fcst.rolling", funs = "mean", window_sizes = c(3L, Inf))
-  learner = direct_fcst(LearnerRegrEcho$new("passengers_roll_mean_3"), features = list(rolling), horizons = 4L)
+  learner = direct_fcst(LearnerRegrEcho$new("passengers_roll_mean_3_lag_1"), features = list(rolling), horizons = 4L)
   learner$train(task, 1:132)
   expect_equal(learner$predict(task, 133:136)$response, rep(mean(y[130:132]), 4L))
-  learner = direct_fcst(LearnerRegrEcho$new("passengers_roll_mean_expanding"), features = list(rolling), horizons = 4L)
+  learner = direct_fcst(
+    LearnerRegrEcho$new("passengers_roll_mean_expanding_lag_1"),
+    features = list(rolling),
+    horizons = 4L
+  )
   learner$train(task, 1:132)
   expect_equal(learner$predict(task, 133:136)$response, rep(mean(y[1:132]), 4L))
 })

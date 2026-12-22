@@ -293,15 +293,17 @@ prediction$score(msr("regr.rmse"))
 
 #### Target transformations
 
-Target transformations can be applied by wrapping the forecast learner in
-`ppl("targettrafo")`. The lags are created from the transformed target and
+Target transformations can be applied by wrapping the graph of the forecaster
+in `ppl("targettrafo")`. The lags are created from the transformed target and
 predictions are automatically inverted back to the original scale:
 
 ```{r}
 task = tsk("airpassengers")
+graph = po("fcst.lags", lags = 1:12) %>>%
+  po("fcst.recursive", learner = lrn("regr.ranger"))
 pipeline = ppl(
   "targettrafo",
-  graph = recursive_forecaster(lrn("regr.ranger"), lags = 1:12),
+  graph = graph,
   targetmutate.trafo = function(x) log(x),
   targetmutate.inverter = function(x) list(response = exp(x$response))
 )

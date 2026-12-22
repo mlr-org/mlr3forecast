@@ -44,6 +44,13 @@ PipeOpFcstModel = R6Class(
     .train = function(inputs) {
       descriptor = as_fcst_descriptor(inputs[[1L]])
       learner = private$.learner
+      if (length(learner$features) > 0L) {
+        error_input(
+          "The forecaster of PipeOp '%s' already has features (%s). In a graph, the features are described by the PipeOps in front of the PipeOp, e.g. po(\"fcst.lags\").",
+          self$id,
+          str_collapse(map_chr(learner$features, "id"), quote = "'")
+        )
+      }
       learner$features = descriptor$features
       # the features belong to the model, the learner stays as it was constructed
       on.exit({

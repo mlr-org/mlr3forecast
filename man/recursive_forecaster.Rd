@@ -4,7 +4,7 @@
 \alias{recursive_forecaster}
 \title{Create a Recursive Forecast Learner}
 \usage{
-recursive_forecaster(learner, lags = NULL, id = NULL)
+recursive_forecaster(learner, lags, id = NULL)
 }
 \arguments{
 \item{learner}{(\link[mlr3:Learner]{mlr3::Learner} | \link[mlr3pipelines:Graph]{mlr3pipelines::Graph} | \link[mlr3pipelines:PipeOp]{mlr3pipelines::PipeOp})\cr
@@ -12,7 +12,8 @@ The regression learner to fit, or a graph ending in one.}
 
 \item{lags}{(\code{integer()} | \code{NULL})\cr
 Lags of the target to use as features.
-\code{NULL} for a forecaster without features of the history.}
+\code{NULL} for a forecaster without features of the history,
+which only makes sense if the task has other features or \code{learner} needs none.}
 
 \item{id}{(\code{character(1)} | \code{NULL})\cr
 Identifier of the graph learner.

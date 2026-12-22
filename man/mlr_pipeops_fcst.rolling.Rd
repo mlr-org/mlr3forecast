@@ -31,6 +31,12 @@ Number of steps between the row and the end of its window. Must be \verb{>= 1} t
 }
 }
 
+\section{Feature names}{
+
+The features are named \verb{\{target\}_roll_\{fun\}_\{size\}_lag_\{lag\}}, e.g. \code{passengers_roll_mean_3_lag_1},
+where \code{{size}} is \code{expanding} for an expanding window.
+}
+
 \examples{
 library(mlr3pipelines)
 task = tsk("airpassengers")

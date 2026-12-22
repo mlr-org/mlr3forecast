@@ -59,10 +59,23 @@
 #'
 #' ```r
 #' flrn = as_learner(ppl("targettrafo",
-#'   graph = recursive_forecaster(lrn("regr.rpart"), lags = 1:12),
+#'   graph = po("fcst.lags", lags = 1:12) %>>% po("fcst.recursive", learner = lrn("regr.rpart")),
 #'   trafo_pipeop = po("fcst.targetdiff", lag = 1L)
 #' ))
 #' ```
+#'
+#' Pass the graph and not the graph learner, e.g. `recursive_forecaster(...)$graph`.
+#' The result is then a single graph, which keeps the parameter ids short, e.g. `fcst.recursive.cp`,
+#' and internal tuning working, see [RecursiveForecaster].
+#'
+#' @section Quantiles and parallel prediction:
+#' A graph learner has no `$quantiles` and `$quantile_response` fields.
+#' Set them on `learner` before it is passed to the forecaster,
+#' or on the forecaster in the graph, e.g. `flrn$graph$pipeops$fcst.recursive$learner$quantiles`.
+#'
+#' With `$parallel_predict` of a graph learner, every chunk of rows is forecast on its own.
+#' This gives the same predictions, but a [RecursiveForecaster] repeats the steps before each chunk,
+#' which fails if the task has features apart from the order and key columns.
 #'
 #' @template param_forecaster
 #'
@@ -174,7 +187,7 @@ Forecaster = R6Class(
     #' The PipeOps that describe the features of the history of each series the next training computes,
     #' in the order they are applied.
     #' [mlr_pipeops_fcst.recursive] and [mlr_pipeops_fcst.direct] set this field for the duration of the training
-    #' to the PipeOps in front of them.
+    #' to the PipeOps in front of them, and error if it is already set.
     #' The features a trained forecaster uses are stored in its model.
     features = function(rhs) {
       if (missing(rhs)) {
@@ -336,7 +349,8 @@ Forecaster = R6Class(
       set(frame, j = "..fitted", value = NULL)
       frame_task = fcst_frame_task(frame, meta)
 
-      features = private$.features
+      # the model gets its own features, so that changing `$features` afterwards does not change it
+      features = map(private$.features, function(feature) feature$clone(deep = TRUE))
       learner = private$.learner
       on.exit({
         learner$state = NULL

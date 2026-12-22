@@ -22,7 +22,7 @@ selector_fcst_lags = function() {
 #'
 #' @description
 #' [mlr3pipelines::Selector] that selects rolling-window features created by [PipeOpFcstRolling].
-#' Matches features named `{target}_roll_{fun}_{size}` where `{target}` is the task's target variable
+#' Matches features named `{target}_roll_{fun}_{size}_lag_{lag}` where `{target}` is the task's target variable
 #' and `{fun}` is one of the aggregation functions supported by [PipeOpFcstRolling].
 #'
 #' @return `function`: A [mlr3pipelines::Selector] function.
@@ -36,7 +36,7 @@ selector_fcst_lags = function() {
 #' selector_fcst_rolling()(new_task)
 selector_fcst_rolling = function() {
   selector = function(task) {
-    select_fcst_prefixed(task, "_roll_", "^(mean|median|sd|min|max|sum)_([0-9]+|expanding)$")
+    select_fcst_prefixed(task, "_roll_", "^(mean|median|sd|min|max|sum)_([0-9]+|expanding)_lag_[0-9]+$")
   }
   structure(selector, repr = "selector_fcst_rolling()", class = c("Selector", "function"))
 }

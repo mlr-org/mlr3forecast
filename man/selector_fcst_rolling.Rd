@@ -11,7 +11,7 @@ selector_fcst_rolling()
 }
 \description{
 \link[mlr3pipelines:Selector]{mlr3pipelines::Selector} that selects rolling-window features created by \link{PipeOpFcstRolling}.
-Matches features named \verb{\{target\}_roll_\{fun\}_\{size\}} where \code{{target}} is the task's target variable
+Matches features named \verb{\{target\}_roll_\{fun\}_\{size\}_lag_\{lag\}} where \code{{target}} is the task's target variable
 and \code{{fun}} is one of the aggregation functions supported by \link{PipeOpFcstRolling}.
 }
 \examples{

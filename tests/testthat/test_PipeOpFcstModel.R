@@ -82,6 +82,15 @@ test_that("PipeOpFcstModel hands the features over for the training only", {
   }
 })
 
+test_that("PipeOpFcstModel errors if its forecaster already has features", {
+  task = tsk("airpassengers")
+  for (pipeop in make_model_pipeops()) {
+    pipeop$learner$features = list(po("fcst.lags", lags = 1:3))
+    expect_error(as_learner(pipeop)$train(task, 1:132), "already has features \\('fcst.lags'\\)")
+    expect_error(as_learner(po("fcst.lags", lags = 1:2) %>>% pipeop)$train(task, 1:132), "already has features")
+  }
+})
+
 test_that("PipeOpFcstModel ignores hyperparameters changed after training", {
   task = tsk("airpassengers")
   for (pipeop in make_model_pipeops()) {

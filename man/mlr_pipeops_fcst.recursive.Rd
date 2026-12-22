@@ -26,6 +26,29 @@ During prediction, the input is a \link{TaskFcst} and the output is a \link{Pred
 The parameters are those of the forecaster, i.e., of its regression learner.
 }
 
+\section{Validation and internal tuning}{
+
+If \code{learner} has the \code{"validation"} property, the forecaster supports validation and internal tuning as well,
+e.g. early stopping.
+Configure it with \code{\link[mlr3:set_validate]{mlr3::set_validate()}} on the graph learner the forecaster is part of,
+or with \code{\link[=set_validate.Forecaster]{set_validate.Forecaster()}} on the forecaster itself.
+
+Internal tuning currently does not work for a graph learner inside another graph learner,
+which is a limitation of \CRANpkg{mlr3pipelines}.
+This affects two setups:
+\itemize{
+\item The graph learner of the forecaster is placed in another graph, e.g. in \code{ppl("targettrafo")}.
+Combine the graphs instead, i.e., pass the graph of the forecaster and not the graph learner, see \link{Forecaster}.
+\item \code{learner} is a graph, e.g. to preprocess the features of the history.
+Use the forecaster without a graph around it instead and set its features directly.
+The parameters of the features are then not part of the parameter set and cannot be tuned.
+}
+
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{flrn = RecursiveForecaster$new(po("scale") \%>>\% lrn("regr.xgboost"))
+flrn$features = list(po("fcst.lags", lags = 1:12))
+}\if{html}{\out{</div>}}
+}
+
 \examples{
 \dontshow{if (mlr3misc::require_namespaces("rpart", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 library(mlr3pipelines)

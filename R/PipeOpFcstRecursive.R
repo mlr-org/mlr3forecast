@@ -13,6 +13,7 @@
 #'
 #' @inheritSection PipeOpFcstModel Input and output channels
 #' @inheritSection PipeOpFcstModel Parameters
+#' @inheritSection RecursiveForecaster Validation and internal tuning
 #'
 #' @include PipeOpFcstModel.R RecursiveForecaster.R
 #' @export

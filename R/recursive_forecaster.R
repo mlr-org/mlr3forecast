@@ -14,7 +14,8 @@
 #'   The regression learner to fit, or a graph ending in one.
 #' @param lags (`integer()` | `NULL`)\cr
 #'   Lags of the target to use as features.
-#'   `NULL` for a forecaster without features of the history.
+#'   `NULL` for a forecaster without features of the history,
+#'   which only makes sense if the task has other features or `learner` needs none.
 #' @param id (`character(1)` | `NULL`)\cr
 #'   Identifier of the graph learner.
 #'   Defaults to the id of the learner with the forecasting strategy as suffix, e.g. `"regr.rpart.recursive"`.
@@ -27,7 +28,7 @@
 #' flrn = recursive_forecaster(lrn("regr.rpart"), lags = 1:3)
 #' flrn$train(task, split$train)
 #' flrn$predict(task, split$test)
-recursive_forecaster = function(learner, lags = NULL, id = NULL) {
+recursive_forecaster = function(learner, lags, id = NULL) {
   fcst_graph_learner(PipeOpFcstRecursive$new(learner), lags, id)
 }
 

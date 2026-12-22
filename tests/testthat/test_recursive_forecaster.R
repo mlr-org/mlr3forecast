@@ -23,8 +23,9 @@ test_that("recursive_forecaster builds the graph learner", {
 })
 
 test_that("recursive_forecaster lags", {
-  learner = recursive_forecaster(lrn("regr.featureless"))
+  learner = recursive_forecaster(lrn("regr.featureless"), lags = NULL)
   expect_identical(learner$graph$ids(), "fcst.recursive")
+  expect_error(recursive_forecaster(lrn("regr.featureless")), "lags")
   expect_identical(
     recursive_forecaster(lrn("regr.featureless"), lags = c(1, 12))$param_set$values$fcst.lags.lags,
     c(1L, 12L)

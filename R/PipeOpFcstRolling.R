@@ -24,6 +24,10 @@
 #' * `lag` :: `integer(1)`\cr
 #'   Number of steps between the row and the end of its window. Must be `>= 1` to avoid leakage. Default `1L`.
 #'
+#' @section Feature names:
+#' The features are named `{target}_roll_{fun}_{size}_lag_{lag}`, e.g. `passengers_roll_mean_3_lag_1`,
+#' where `{size}` is `expanding` for an expanding window.
+#'
 #' @include PipeOpFcstHistory.R
 #' @export
 #' @examples
@@ -88,7 +92,7 @@ PipeOpFcstRolling = R6Class(
         fn = grid$fn,
         size = grid$size,
         lag = pv$lag,
-        cols = sprintf("%s_roll_%s_%s", target, grid$fn, size_lbl)
+        cols = sprintf("%s_roll_%s_%s_lag_%i", target, grid$fn, size_lbl, pv$lag)
       )
 
       dt = fcst_grid_data(task)

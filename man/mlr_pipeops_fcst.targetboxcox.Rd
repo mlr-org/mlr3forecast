@@ -78,7 +78,7 @@ Inside the \code{learner} of a \link{Forecaster} such as \link{RecursiveForecast
 while lag and rolling features are still computed from the original target.
 With \code{lambda = NULL}, each horizon's model of a \link{DirectForecaster} then estimates its own \code{lambda}
 from the rows it is trained on.
-To transform the features as well, wrap the graph learner of the forecaster with \code{ppl("targettrafo", ...)}.
+To transform the features as well, wrap the graph of the forecaster with \code{ppl("targettrafo", ...)}.
 }
 
 \examples{
@@ -88,7 +88,8 @@ library(mlr3pipelines)
 task = tsk("airpassengers")
 split = partition(task, ratio = 0.8)
 flrn = as_learner(ppl("targettrafo",
-  graph = direct_forecaster(lrn("regr.rpart"), lags = 1:3, horizons = length(split$test)),
+  graph = po("fcst.lags", lags = 1:3) \%>>\%
+    po("fcst.direct", learner = lrn("regr.rpart"), horizons = length(split$test)),
   trafo_pipeop = po("fcst.targetboxcox")
 ))
 flrn$train(task, split$train)

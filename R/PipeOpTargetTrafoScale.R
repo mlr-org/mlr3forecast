@@ -30,7 +30,7 @@
 #' while lag and rolling features are still computed from the original target,
 #' and each horizon's model of a [DirectForecaster] computes its own statistics from the rows it is trained on.
 #' To scale the features as well, e.g. for a global model of series on different scales,
-#' wrap the graph learner of the forecaster with `ppl("targettrafo", ...)`.
+#' wrap the graph of the forecaster with `ppl("targettrafo", ...)`.
 #'
 #' @export
 #' @examples
@@ -39,7 +39,8 @@
 #' task = tsk("airpassengers")
 #' split = partition(task, ratio = 0.8)
 #' flrn = as_learner(ppl("targettrafo",
-#'   graph = direct_forecaster(lrn("regr.rpart"), lags = 1:3, horizons = length(split$test)),
+#'   graph = po("fcst.lags", lags = 1:3) %>>%
+#'     po("fcst.direct", learner = lrn("regr.rpart"), horizons = length(split$test)),
 #'   trafo_pipeop = po("fcst.targetscale")
 #' ))
 #' flrn$train(task, split$train)

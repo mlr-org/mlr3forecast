@@ -30,7 +30,7 @@ test_that("RecursiveForecaster feeds its predictions back into the features", {
 
   # features with a limited lookback are computed on the trimmed history
   learner = recursive_fcst(
-    LearnerRegrEcho$new("passengers_roll_mean_3"),
+    LearnerRegrEcho$new("passengers_roll_mean_3_lag_1"),
     features = list(po("fcst.rolling", funs = "mean", window_sizes = 3L))
   )
   learner$train(task, 1:132)
