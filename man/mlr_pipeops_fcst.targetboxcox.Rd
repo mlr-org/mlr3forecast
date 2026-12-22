@@ -78,6 +78,8 @@ Inside the \code{learner} of a \link{Forecaster} such as \link{RecursiveForecast
 while lag and rolling features are still computed from the original target.
 With \code{lambda = NULL}, each horizon's model of a \link{DirectForecaster} then estimates its own \code{lambda}
 from the rows it is trained on.
+The forecasts of a \link{RecursiveForecaster} can then grow without bound over the forecast horizon,
+because each prediction is transformed back before it becomes a feature of the next step.
 To transform the features as well, wrap the graph of the forecaster with \code{ppl("targettrafo", ...)}.
 }
 

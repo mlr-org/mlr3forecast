@@ -44,6 +44,8 @@
 #' while lag and rolling features are still computed from the original target.
 #' With `lambda = NULL`, each horizon's model of a [DirectForecaster] then estimates its own `lambda`
 #' from the rows it is trained on.
+#' The forecasts of a [RecursiveForecaster] can then grow without bound over the forecast horizon,
+#' because each prediction is transformed back before it becomes a feature of the next step.
 #' To transform the features as well, wrap the graph of the forecaster with `ppl("targettrafo", ...)`.
 #'
 #' @export

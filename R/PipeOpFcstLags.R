@@ -11,6 +11,10 @@
 #' This PipeOp computes nothing when a graph is trained, see [PipeOpFcstHistory].
 #' Place it in front of [mlr_pipeops_fcst.recursive] or [mlr_pipeops_fcst.direct],
 #' whose forecaster computes the lags on the history of each series and drops the incomplete rows at train time.
+#' Connecting it to any other PipeOp is an error about the incompatible type `FcstDescriptor`:
+#' PipeOps that work on the task, e.g. `po("datefeatures")`, go in front of this PipeOp,
+#' and PipeOps that need the lags as columns, e.g. `po("scale")`, go into the learner of the forecaster,
+#' see [Forecaster].
 #' To add the lags to a task yourself, call `$transform()`.
 #'
 #' @section Parameters:

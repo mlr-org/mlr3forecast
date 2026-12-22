@@ -60,6 +60,11 @@ so they can only be predicted if \code{learner} supports missing values, e.g. by
 A target transformation that works row by row, e.g. \link{mlr_pipeops_fcst.targetscale},
 can be placed in \code{learner} with \link[mlr3pipelines:ppl]{mlr3pipelines::ppl}\code{("targettrafo")}.
 The history features are then computed on the original scale and only the learner sees the transformed target.
+
+For a \link{RecursiveForecaster} and a nonlinear transformation such as the log, wrap the whole graph instead.
+Inside \code{learner}, each prediction is transformed back before it becomes a feature of the next step,
+so the forecasts can grow without bound over the forecast horizon, e.g. those of a linear model.
+
 To compute the features on the transformed scale as well, or to use \link{mlr_pipeops_fcst.targetdiff},
 wrap the whole graph:
 

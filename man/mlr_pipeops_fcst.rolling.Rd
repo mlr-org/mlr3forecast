@@ -16,6 +16,10 @@ i.e., for the first rows of each series and after a gap in the series.
 This PipeOp computes nothing when a graph is trained, see \link{PipeOpFcstHistory}.
 Place it in front of \link{mlr_pipeops_fcst.recursive} or \link{mlr_pipeops_fcst.direct},
 whose forecaster computes the features on the history of each series and drops the incomplete rows at train time.
+Connecting it to any other PipeOp is an error about the incompatible type \code{FcstDescriptor}:
+PipeOps that work on the task, e.g. \code{po("datefeatures")}, go in front of this PipeOp,
+and PipeOps that need the features as columns, e.g. \code{po("scale")}, go into the learner of the forecaster,
+see \link{Forecaster}.
 To add the features to a task yourself, call \verb{$transform()}.
 }
 \section{Parameters}{

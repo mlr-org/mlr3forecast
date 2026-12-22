@@ -54,6 +54,11 @@
 #' A target transformation that works row by row, e.g. [mlr_pipeops_fcst.targetscale],
 #' can be placed in `learner` with [mlr3pipelines::ppl]`("targettrafo")`.
 #' The history features are then computed on the original scale and only the learner sees the transformed target.
+#'
+#' For a [RecursiveForecaster] and a nonlinear transformation such as the log, wrap the whole graph instead.
+#' Inside `learner`, each prediction is transformed back before it becomes a feature of the next step,
+#' so the forecasts can grow without bound over the forecast horizon, e.g. those of a linear model.
+#'
 #' To compute the features on the transformed scale as well, or to use [mlr_pipeops_fcst.targetdiff],
 #' wrap the whole graph:
 #'
@@ -357,7 +362,18 @@ Forecaster = R6Class(
       })
 
       feat = private$.featurize(frame_task, seq_row(index), features)
-      learners = private$.fit(feat, index)
+      learners = if (length(feat$task$feature_names) > 0L) {
+        private$.fit(feat, index)
+      } else {
+        # learners that need features fail with errors that do not mention that there are none
+        tryCatch(private$.fit(feat, index), error = function(e) {
+          error_input(
+            "Learner '%s' failed to train without features. Add features of the history, e.g. with po(\"fcst.lags\") in front of po(\"fcst.recursive\") or po(\"fcst.direct\").",
+            learner$id,
+            parent = e
+          )
+        })
+      }
 
       set_class(
         list(features = features, learners = learners, history = history, meta = meta),

@@ -28,7 +28,7 @@
 #' or with [set_validate.Forecaster()] on the forecaster itself.
 #'
 #' Internal tuning currently does not work for a graph learner inside another graph learner,
-#' which is a limitation of \CRANpkg{mlr3pipelines}.
+#' which is a limitation of \CRANpkg{paradox}.
 #' This affects two setups:
 #'
 #' * The graph learner of the forecaster is placed in another graph, e.g. in `ppl("targettrafo")`.

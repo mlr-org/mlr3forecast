@@ -114,6 +114,13 @@ test_that("PipeOpFcstModel works without PipeOps in front of it", {
   }
 })
 
+test_that("PipeOpFcstModel says that there are no features if its learner cannot be fitted without them", {
+  task = tsk("airpassengers")
+  for (pipeop in make_model_pipeops()) {
+    expect_error(as_learner(pipeop)$train(task, 1:132), "'regr.rpart' failed to train without features.*fcst.lags")
+  }
+})
+
 test_that("PipeOpFcstModel follows PipeOps that work on the task", {
   data = data.table(t = 1:40, x = as.numeric(101:140), y = sin(1:40))
   task = as_task_fcst(data, target = "y", order = "t")

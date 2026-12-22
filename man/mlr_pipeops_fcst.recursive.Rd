@@ -34,7 +34,7 @@ Configure it with \code{\link[mlr3:set_validate]{mlr3::set_validate()}} on the g
 or with \code{\link[=set_validate.Forecaster]{set_validate.Forecaster()}} on the forecaster itself.
 
 Internal tuning currently does not work for a graph learner inside another graph learner,
-which is a limitation of \CRANpkg{mlr3pipelines}.
+which is a limitation of \CRANpkg{paradox}.
 This affects two setups:
 \itemize{
 \item The graph learner of the forecaster is placed in another graph, e.g. in \code{ppl("targettrafo")}.
