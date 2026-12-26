@@ -4,39 +4,36 @@
 \alias{direct_forecaster}
 \title{Create a Direct Forecast Learner}
 \usage{
-direct_forecaster(learner, lags, horizons, id = NULL)
+direct_forecaster(learner, lags = NULL, horizons, id = NULL)
 }
 \arguments{
 \item{learner}{(\link[mlr3:Learner]{mlr3::Learner} | \link[mlr3pipelines:Graph]{mlr3pipelines::Graph} | \link[mlr3pipelines:PipeOp]{mlr3pipelines::PipeOp})\cr
 The regression learner to fit, or a graph ending in one.}
 
 \item{lags}{(\code{integer()} | \code{NULL})\cr
-Lags of the target to use as features.
-\code{NULL} for a forecaster without features of the history,
-which only makes sense if the task has other features or \code{learner} needs none.}
+Lags of the target to use as features, in addition to those \code{learner} computes itself.
+Default is \code{NULL}, for no additional lags.}
 
 \item{horizons}{(\code{integer()})\cr
 Either a single integer \code{H} (expanded to \code{1:H}) or an integer vector of specific horizons.
 One learner is fitted per horizon.}
 
 \item{id}{(\code{character(1)} | \code{NULL})\cr
-Identifier of the graph learner.
-Defaults to the id of the learner with the forecasting strategy as suffix, e.g. \code{"regr.rpart.recursive"}.}
+Identifier for the new instance.
+Defaults to the id of \code{learner} with the forecasting strategy as suffix, e.g. \code{"regr.rpart.recursive"}.}
 }
 \value{
-\link[mlr3pipelines:GraphLearner]{mlr3pipelines::GraphLearner}.
+\link{DirectForecaster}.
 }
 \description{
-Creates a forecaster that trains a separate regression model per forecast horizon,
+Creates a \link{DirectForecaster}, which trains a separate regression model per forecast horizon,
 so predictions never feed back into one another (no error accumulation).
 The same hyperparameters are used for every horizon.
 For the recursive strategy (a single iterated model) see \code{\link[=recursive_forecaster]{recursive_forecaster()}}.
 
-This is a shortcut for the graph
-\code{po("fcst.lags", lags = lags) \%>>\% po("fcst.direct", learner = learner, horizons = horizons)}
-converted to a learner.
-Build the graph yourself to use other features of the history, e.g. \link{mlr_pipeops_fcst.rolling},
-see \link{mlr_pipeops_fcst.direct}.
+\code{lags} is a shortcut that puts \code{\link[=mlr_pipeops_fcst.lags]{po("fcst.lags", lags = lags)}} in front of \code{learner}.
+For other features of the history, e.g. \link{mlr_pipeops_fcst.rolling}, pass a graph that computes them,
+see \link{Forecaster}.
 }
 \examples{
 \dontshow{if (mlr3misc::require_namespaces("rpart", quietly = TRUE)) withAutoprint(\{ # examplesIf}

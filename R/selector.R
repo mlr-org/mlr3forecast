@@ -11,7 +11,7 @@
 #' library(mlr3pipelines)
 #' task = tsk("airpassengers")
 #' pop = po("fcst.lags", lags = 1:3)
-#' new_task = pop$transform(task)
+#' new_task = pop$train(list(task))[[1L]]
 #' selector_fcst_lags()(new_task)
 selector_fcst_lags = function() {
   selector = function(task) select_fcst_prefixed(task, "_lag_", "^[0-9]+$")
@@ -32,7 +32,7 @@ selector_fcst_lags = function() {
 #' library(mlr3pipelines)
 #' task = tsk("airpassengers")
 #' pop = po("fcst.rolling", funs = c("mean", "sd"), window_sizes = c(3L, 12L))
-#' new_task = pop$transform(task)
+#' new_task = pop$train(list(task))[[1L]]
 #' selector_fcst_rolling()(new_task)
 selector_fcst_rolling = function() {
   selector = function(task) {

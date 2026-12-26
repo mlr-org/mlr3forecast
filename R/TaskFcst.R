@@ -145,6 +145,56 @@ TaskFcst = R6Class(
       self$extra_args$freq = if (!is.null(rhs)) private$.freq
     },
 
+    #' @field history ([TaskFcst] | `NULL`)\cr
+    #' The observations that PipeOps such as [mlr_pipeops_fcst.lags] compute the features of the rows from.
+    #' They must have the same target, order, and key columns as the task, but can be other rows,
+    #' e.g. those before the rows to predict.
+    #' Default is `NULL`, for which these PipeOps use the observations they are trained on, see [PipeOpFcstHistory].
+    #' A [Forecaster] sets this field for the learner it wraps, and does not use the one of the task it is trained on.
+    history = function(rhs) {
+      if (missing(rhs)) {
+        return(private$.history)
+      }
+      if (!is.null(rhs)) {
+        assert_task(rhs, task_type = "fcst")
+        roles = c("target", "order", "key")
+        if (!identical(rhs$col_roles[roles], self$col_roles[roles])) {
+          error_input("Task '%s' and its history must have the same target, order, and key columns.", self$id)
+        }
+      }
+      private$.hash = NULL
+      private$.history = rhs
+    },
+
+    #' @field horizon (`integer(1)`)\cr
+    #' The number of steps ahead that the rows are forecast.
+    #' PipeOps such as [mlr_pipeops_fcst.lags] only use observations that are at least this many steps before a row.
+    #' Default is `1`.
+    #' A [Forecaster] sets this field for the learner it wraps, and does not use the one of the task it is trained on.
+    horizon = function(rhs) {
+      if (missing(rhs)) {
+        return(private$.horizon)
+      }
+      private$.hash = NULL
+      private$.horizon = assert_count(rhs, positive = TRUE, coerce = TRUE)
+      # the rows of the validation task are forecast as many steps ahead
+      valid_task = self$internal_valid_task
+      if (!is.null(valid_task)) {
+        valid_task$horizon = private$.horizon
+      }
+    },
+
+    #' @field hash (`character(1)`)\cr
+    #' Hash (unique identifier) for this object.
+    #' Read-only.
+    hash = function(rhs) {
+      assert_ro_binding(rhs)
+      if (is.null(private$.hash) && (!is.null(private$.history) || private$.horizon > 1L)) {
+        private$.hash = calculate_hash(super$hash, private$.history$hash, private$.horizon)
+      }
+      super$hash
+    },
+
     #' @field properties (`character()`)\cr
     #' Set of task properties.
     #' Possible properties are stored in [mlr_reflections$task_properties][mlr3::mlr_reflections].
@@ -200,7 +250,9 @@ TaskFcst = R6Class(
 
   private = list(
     .freq = NULL,
-    .freq_roles = NULL
+    .freq_roles = NULL,
+    .history = NULL,
+    .horizon = 1L
   )
 )
 

@@ -15,6 +15,7 @@ The per-series tasks carry no key columns, so classical univariate learners (e.g
 \verb{$state} and the task must contain exactly the same key groups at predict time.
 
 Each per-series task gets an in-memory backend holding only the rows of its series.
+The validation task and the \verb{$history} of the task are split alike.
 }
 \section{Parameters}{
 

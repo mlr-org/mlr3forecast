@@ -2,22 +2,20 @@
 #' @name mlr_pipeops_fcst.rolling
 #'
 #' @description
-#' Describes rolling-window summary statistics of the target variable as feature columns of a forecaster.
+#' Adds rolling-window summary statistics of the target variable as features.
 #' The window ends `lag` steps of the task's frequency before the row and spans `window_size` steps,
 #' so it never includes the row itself.
 #' Use `window_size = Inf` for an expanding window that covers the whole series up to `lag` steps before the row.
 #'
-#' A feature is `NA` where its window reaches beyond the rows of the task or contains a missing value,
+#' A feature is `NA` if its window reaches beyond the rows of the task or contains a missing value,
 #' i.e., for the first rows of each series and after a gap in the series.
+#' Rows with missing features are dropped during training.
 #'
-#' This PipeOp computes nothing when a graph is trained, see [PipeOpFcstHistory].
-#' Place it in front of [mlr_pipeops_fcst.recursive] or [mlr_pipeops_fcst.direct],
-#' whose forecaster computes the features on the history of each series and drops the incomplete rows at train time.
-#' Connecting it to any other PipeOp is an error about the incompatible type `FcstDescriptor`:
-#' PipeOps that work on the task, e.g. `po("datefeatures")`, go in front of this PipeOp,
-#' and PipeOps that need the features as columns, e.g. `po("scale")`, go into the learner of the forecaster,
-#' see [Forecaster].
-#' To add the features to a task yourself, call `$transform()`.
+#' During prediction, the features are computed from the observations of the training.
+#' Windows that end less than the forecast horizon before the row need observations that do not exist yet,
+#' which is an error.
+#' To use them, put this PipeOp into the learner of a forecaster,
+#' see [recursive_forecaster()], [direct_forecaster()], and [PipeOpFcstHistory].
 #'
 #' @section Parameters:
 #' * `funs` :: `character()`\cr
@@ -32,13 +30,20 @@
 #' The features are named `{target}_roll_{fun}_{size}_lag_{lag}`, e.g. `passengers_roll_mean_3_lag_1`,
 #' where `{size}` is `expanding` for an expanding window.
 #'
+#' @section State:
+#' See [PipeOpFcstHistory].
+#'
 #' @include PipeOpFcstHistory.R
 #' @export
 #' @examples
 #' library(mlr3pipelines)
 #' task = tsk("airpassengers")
 #' po = po("fcst.rolling", funs = c("mean", "sd"), window_sizes = c(3L, 12L))
-#' po$transform(task)$head()
+#' po$train(list(task))[[1L]]$head()
+#'
+#' # a forecaster supplies the observations for all steps
+#' flrn = recursive_forecaster(po %>>% lrn("regr.featureless"))
+#' flrn$train(task, 1:132)$predict(task, 133:144)
 PipeOpFcstRolling = R6Class(
   "PipeOpFcstRolling",
   inherit = PipeOpFcstHistory,
@@ -82,30 +87,17 @@ PipeOpFcstRolling = R6Class(
   ),
 
   private = list(
-    .lookback = function() {
-      pv = self$param_set$values
-      pv$lag + max(pv$window_sizes) - 1
+    .lookback = function(param_vals) {
+      param_vals$lag + max(param_vals$window_sizes) - 1
     },
 
-    .transform = function(task) {
-      target = task$target_names
-      pv = self$param_set$get_values(tags = "train")
-      grid = CJ(fn = pv$funs, size = pv$window_sizes, sorted = FALSE)
-      size_lbl = fifelse(is.infinite(grid$size), "expanding", sprintf("%.0f", grid$size))
-      roll_spec = list(
-        fn = grid$fn,
-        size = grid$size,
-        lag = pv$lag,
-        cols = sprintf("%s_roll_%s_%s_lag_%i", target, grid$fn, size_lbl, pv$lag)
-      )
-
-      dt = fcst_grid_data(task)
-      dt[,
-        (roll_spec$cols) := roll_features(as.numeric(target), roll_spec),
-        by = "..series",
-        env = list(target = target, roll_spec = I(roll_spec))
-      ]
-      fcst_cbind_grid(task, dt, roll_spec$cols)
+    .transform_dt = function(dt, param_vals) {
+      spec = CJ(fn = param_vals$funs, size = param_vals$window_sizes, sorted = FALSE)
+      size = fifelse(is.infinite(spec$size), "expanding", sprintf("%.0f", spec$size))
+      cols = sprintf("roll_%s_%s_lag_%i", spec$fn, size, param_vals$lag)
+      spec = list(fn = spec$fn, size = spec$size, lag = param_vals$lag)
+      dt[, (cols) := roll_features(y, spec), by = "series", env = list(y = "y", spec = I(spec))]
+      dt[, cols, with = FALSE]
     }
   )
 )
@@ -135,9 +127,7 @@ roll_feature = function(x, fn, size) {
 }
 
 roll_features = function(x, spec) {
-  hist = head(x, -spec$lag)
-  pad = rep.int(NA_real_, length(x) - length(hist))
-  pmap(list(fn = spec$fn, size = spec$size), function(fn, size) c(pad, roll_feature(hist, fn, size)))
+  pmap(list(fn = spec$fn, size = spec$size), function(fn, size) shift(roll_feature(x, fn, size), spec$lag - 1L))
 }
 
 #' @include zzz.R

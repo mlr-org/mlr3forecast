@@ -72,8 +72,6 @@ reference:
     contents:
       - starts_with("mlr_pipeops")
       - PipeOpFcstHistory
-      - PipeOpFcstModel
-      - fcst_descriptor
       - starts_with("mlr_graphs")
   - title: Selectors
     contents:

@@ -79,6 +79,23 @@ A calendar step is stored as \code{"<n> <unit>"} in the largest unit that fits, 
 \code{"1 quarter"} for \code{"3 months"}.
 The step is resolved again when the order or key columns change.}
 
+    \item{\code{history}}{(\link{TaskFcst} | \code{NULL})\cr
+The observations that PipeOps such as \link{mlr_pipeops_fcst.lags} compute the features of the rows from.
+They must have the same target, order, and key columns as the task, but can be other rows,
+e.g. those before the rows to predict.
+Default is \code{NULL}, for which these PipeOps use the observations they are trained on, see \link{PipeOpFcstHistory}.
+A \link{Forecaster} sets this field for the learner it wraps, and does not use the one of the task it is trained on.}
+
+    \item{\code{horizon}}{(\code{integer(1)})\cr
+The number of steps ahead that the rows are forecast.
+PipeOps such as \link{mlr_pipeops_fcst.lags} only use observations that are at least this many steps before a row.
+Default is \code{1}.
+A \link{Forecaster} sets this field for the learner it wraps, and does not use the one of the task it is trained on.}
+
+    \item{\code{hash}}{(\code{character(1)})\cr
+Hash (unique identifier) for this object.
+Read-only.}
+
     \item{\code{properties}}{(\code{character()})\cr
 Set of task properties.
 Possible properties are stored in \link[mlr3:mlr_reflections]{mlr_reflections$task_properties}.

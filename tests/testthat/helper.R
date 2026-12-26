@@ -354,19 +354,18 @@ registerS3method(
   unmarshal_model.regr_marshal_stub_model_marshaled
 )
 
-# forecasters with the features of the history set directly, as the PipeOps do during training
-with_features = function(learner, lags = NULL, features = list()) {
+# graph that computes lags and other features of the history in front of the learner
+history_graph = function(learner, lags = NULL, features = list()) {
   if (!is.null(lags)) {
     features = c(list(po("fcst.lags", lags = lags)), features)
   }
-  learner$features = features
-  learner
+  Reduce(`%>>%`, c(features, list(learner)))
 }
 
 recursive_fcst = function(learner, lags = NULL, features = list(), ...) {
-  with_features(RecursiveForecaster$new(learner, ...), lags, features)
+  RecursiveForecaster$new(history_graph(learner, lags, features), ...)
 }
 
 direct_fcst = function(learner, lags = NULL, features = list(), horizons, ...) {
-  with_features(DirectForecaster$new(learner, horizons = horizons, ...), lags, features)
+  DirectForecaster$new(history_graph(learner, lags, features), horizons = horizons, ...)
 }

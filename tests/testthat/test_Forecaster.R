@@ -15,7 +15,6 @@ test_that("Forecaster is abstract", {
 test_that("Forecaster wraps a regression learner", {
   for (learner in make_forecasters()) {
     expect_class(learner, "Learner")
-    expect_identical(learner$features, list())
     expect_class(learner$learner, "LearnerRegrRpart")
     expect_class(learner$base_learner(), "LearnerRegrRpart")
     expect_identical(learner$task_type, "fcst")
@@ -40,83 +39,130 @@ test_that("Forecaster wraps a regression learner", {
 
 test_that("Forecaster accepts a graph or a GraphLearner as learner", {
   task = tsk("airpassengers")
-  graph = po("scale") %>>% lrn("regr.rpart")
-  for (inner in list(graph, as_learner(graph))) {
-    learner = recursive_fcst(inner, lags = 1:3)
+  graph = po("fcst.lags", lags = 1:3) %>>% po("scale") %>>% lrn("regr.rpart")
+  for (learner in c(make_forecasters(graph), make_forecasters(as_learner(graph)))) {
     expect_class(learner$learner, "GraphLearner")
-    expect_subset(c("scale.center", "regr.rpart.cp"), learner$param_set$ids())
+    expect_subset(c("fcst.lags.lags", "scale.center", "regr.rpart.cp"), learner$param_set$ids())
     expect_class(learner$base_learner(), "LearnerRegrRpart")
     expect_prediction(learner$train(task, 1:132)$predict(task, 133:144))
   }
+  # the graph passed by the user is not modified
+  expect_null(graph$pipeops$fcst.lags$state)
 })
 
-test_that("Forecaster features are the PipeOps that describe the history", {
-  lags = po("fcst.lags", lags = 1:3)
-  rolling = po("fcst.rolling", window_sizes = 6L)
-  for (learner in make_forecasters(features = list(lags, rolling))) {
-    expect_identical(map_chr(learner$features, "id"), c("fcst.lags", "fcst.rolling"))
-    # the forecaster owns copies
-    lags$param_set$set_values(lags = 1:5)
-    expect_identical(learner$features[[1L]]$param_set$values$lags, 1:3)
-    expect_error(
-      {
-        learner$features = list(po("scale"))
-      },
-      "PipeOpFcstHistory"
-    )
-    expect_error(
-      {
-        learner$features = list(po("fcst.lags"), po("fcst.lags"))
-      },
-      "unique ids"
-    )
-    learner$features = list()
-    expect_identical(learner$features, list())
+test_that("Forecaster takes PipeOps in front of and behind the PipeOps that compute features from the history", {
+  data = data.table(t = 1:40, x = as.numeric(101:140), y = 2 + sin(1:40))
+  task = as_task_fcst(data, target = "y", order = "t")
+  double = po("colapply", id = "double", applicator = function(x) 2 * x, affect_columns = selector_name("x"))
+  log_lags = po("colapply", id = "log", applicator = log, affect_columns = selector_fcst_lags())
+  graph = double %>>% po("fcst.lags", lags = 1L) %>>% log_lags
+  for (learner in make_forecasters(graph %>>% LearnerRegrEcho$new("x"), horizons = 5L)) {
+    learner$train(task, 1:35)
+    expect_identical(learner$predict(task, 36:40)$response, 2 * data$x[36:40])
+    expect_identical(learner$predict(task, 10:12)$response, 2 * data$x[10:12])
+  }
+  for (learner in make_forecasters(graph %>>% LearnerRegrEcho$new("y_lag_1"), horizons = 5L)) {
+    expect_equal(learner$train(task, 1:35)$predict(task, 36L)$response, log(data$y[35L]))
   }
 })
 
-test_that("Forecaster stores the features in the model", {
+test_that("Forecaster computes features in parallel branches", {
+  task = tsk("airpassengers")
+  ops = list(po("fcst.lags", lags = 1:3), po("fcst.rolling", window_sizes = 6L))
+  expected = make_forecasters(features = ops, horizons = 3L)
+  # the branches drop different training rows, their order does not matter
+  for (branches in list(ops, rev(ops))) {
+    learners = make_forecasters(gunion(branches) %>>% po("featureunion") %>>% lrn("regr.rpart"), horizons = 3L)
+    for (i in seq_along(learners)) {
+      expect_identical(
+        learners[[i]]$train(task, 1:132)$predict(task, 133:135)$response,
+        expected[[i]]$train(task, 1:132)$predict(task, 133:135)$response
+      )
+    }
+  }
+})
+
+test_that("Forecaster matches a graph without forecaster if its features are known for all rows to predict", {
+  task = tsk("airpassengers")
+  graph = po("fcst.lags", lags = 12:14) %>>% lrn("regr.rpart")
+  expected = as_learner(graph)$train(task, 1:132)$predict(task, 121:144)
+  learner = recursive_forecaster(graph)$train(task, 1:132)
+  expect_identical(learner$predict(task, 121:144)$response, expected$response)
+})
+
+test_that("Forecaster keeps the order column apart from the feature of the same name", {
+  task = as_task_fcst(data.table(t = 1:40, y = as.numeric(1:40)), target = "y", order = "t")
+  task$set_col_roles("t", add_to = "feature")
+  graph = po("scale") %>>% po("fcst.lags", lags = 1L) %>>% LearnerRegrEcho$new("t")
+  for (learner in make_forecasters(graph, horizons = 5L)) {
+    expect_equal(
+      learner$train(task, 1:35)$predict(task, 36:40)$response,
+      (36:40 - mean(2:35)) / sd(2:35),
+      tolerance = 0.1
+    )
+  }
+})
+
+test_that("Forecaster returns the fitted learners", {
+  task = tsk("airpassengers")
+  learners = make_forecasters(lags = 1:3, horizons = 2L)
+  for (learner in learners) {
+    expect_null(learner$learner_model)
+    learner$train(task, 1:132)
+    # the wrapped learner stays untrained
+    expect_null(learner$learner$model)
+    expect_error(
+      {
+        learner$learner_model = NULL
+      },
+      "read-only"
+    )
+  }
+  expect_class(learners$recursive$learner_model, "GraphLearner")
+  expect_identical(learners$recursive$learner_model$model$regr.rpart$model, learners$recursive$native_model)
+  expect_named(learners$direct$learner_model, c("h1", "h2"))
+  expect_identical(learners$direct$learner_model$h2$model$regr.rpart$model, learners$direct$native_model$h2)
+})
+
+test_that("Forecaster predicts with the state alone", {
   task = tsk("airpassengers")
   for (learner in make_forecasters(lags = 1:3)) {
+    fresh = learner$clone(deep = TRUE)
     learner$train(task, 1:132)
-    expected = learner$predict(task, 133:144)$response
-    expect_identical(map_chr(learner$model$features, "id"), "fcst.lags")
-    # features changed after training do not affect the trained model
-    expect_false(identical(learner$model$features[[1L]], learner$features[[1L]]))
-    learner$features[[1L]]$param_set$set_values(lags = 1:5)
-    expect_identical(learner$predict(task, 133:144)$response, expected)
-    learner$features = list(po("fcst.lags", lags = 1:2))
-    expect_identical(learner$predict(task, 133:144)$response, expected)
-    # a learner that only received the state predicts with the features of the model
-    fresh = if (inherits(learner, "DirectForecaster")) {
-      DirectForecaster$new(lrn("regr.rpart"), horizons = 12L)
-    } else {
-      RecursiveForecaster$new(lrn("regr.rpart"))
-    }
     fresh$state = learner$state
-    expect_identical(fresh$predict(task, 133:144)$response, expected)
+    expect_identical(fresh$predict(task, 133:144)$response, learner$predict(task, 133:144)$response)
   }
 })
 
 test_that("Forecaster rejects learners it cannot wrap", {
-  inner = ppl("targettrafo", graph = lrn("regr.rpart"), trafo_pipeop = po("fcst.targetdiff", lag = 1L))
-  expect_snapshot(RecursiveForecaster$new(inner), error = TRUE)
-  expect_error(DirectForecaster$new(inner, horizons = 3L), "PipeOpTargetTrafoDifference")
+  lags = po("fcst.lags", lags = 1:3)
+  diffed = ppl("targettrafo", graph = lrn("regr.rpart"), trafo_pipeop = po("fcst.targetdiff", lag = 1L))
+  expect_snapshot(RecursiveForecaster$new(lags %>>% diffed), error = TRUE)
+  expect_error(DirectForecaster$new(lags %>>% diffed, horizons = 3L), "PipeOpTargetTrafoDifference")
+  expect_error(RecursiveForecaster$new(po("nop") %>>% as_learner(diffed)), "PipeOpTargetTrafoDifference")
 
-  learner = RecursiveForecaster$new(lrn("regr.rpart"))
-  expect_error(RecursiveForecaster$new(learner), "already a forecaster")
+  # the features would be computed on the original scale
+  for (graph in list(lags %>>% lrn("regr.rpart"), as_learner(lags %>>% lrn("regr.rpart")))) {
+    scaled = ppl("targettrafo", graph = graph, trafo_pipeop = po("fcst.targetscale"))
+    expect_snapshot(RecursiveForecaster$new(scaled), error = TRUE)
+  }
+
   expect_snapshot(RecursiveForecaster$new(recursive_forecaster(lrn("regr.rpart"), lags = 1:3)), error = TRUE)
-  expect_error(RecursiveForecaster$new(lrn("classif.rpart")))
-  expect_error(RecursiveForecaster$new(lrn("fcst.naive")))
+  expect_error(RecursiveForecaster$new(po("nop") %>>% lrn("fcst.ets")), "'fcst.ets' already forecasts")
+  expect_error(RecursiveForecaster$new(lrn("classif.rpart")), "task type 'classif'")
+  expect_error(RecursiveForecaster$new(lags), "Prediction")
 })
 
 test_that("Forecaster works without features", {
   task = make_date_major_panel_task(10L)
   for (learner in make_forecasters(lrn("regr.featureless"), horizons = 2L)) {
-    expect_identical(learner$features, list())
     prediction = learner$train(task, 1:16)$predict(task, 17:20)
     expect_r6_class(prediction, "PredictionFcst")
     expect_identical(prediction$order$order, task$data(rows = 17:20, cols = "date")[[1L]])
+  }
+  # learners that need features say so
+  for (learner in make_forecasters(horizons = 2L)) {
+    expect_error(learner$train(task, 1:16), "failed to train without features")
   }
 })
 
@@ -383,8 +429,8 @@ test_that("Forecaster is not confused by columns named like its variables", {
 
 test_that("Forecaster param_set is the one of the learner", {
   for (learner in make_forecasters(lags = 1:3)) {
-    learner$param_set$set_values(cp = 0.2)
-    expect_identical(learner$learner$param_set$values$cp, 0.2)
+    learner$param_set$set_values(regr.rpart.cp = 0.2)
+    expect_identical(learner$learner$param_set$values$regr.rpart.cp, 0.2)
     expect_error(
       {
         learner$param_set = ps()
@@ -393,9 +439,9 @@ test_that("Forecaster param_set is the one of the learner", {
     )
 
     clone = learner$clone(deep = TRUE)
-    clone$param_set$set_values(cp = 0.5)
-    expect_identical(clone$learner$param_set$values$cp, 0.5)
-    expect_identical(learner$param_set$values$cp, 0.2)
+    clone$param_set$set_values(regr.rpart.cp = 0.5)
+    expect_identical(clone$learner$param_set$values$regr.rpart.cp, 0.5)
+    expect_identical(learner$param_set$values$regr.rpart.cp, 0.2)
   }
 })
 
@@ -404,7 +450,7 @@ test_that("Forecaster ignores training hyperparameters changed after training", 
   for (learner in make_forecasters(lags = 1:3)) {
     learner$train(task, 1:132)
     expected = learner$predict(task, 133:144)$response
-    learner$param_set$set_values(cp = 0.9)
+    learner$param_set$set_values(fcst.lags.lags = 1:5, regr.rpart.cp = 0.9)
     expect_identical(learner$predict(task, 133:144)$response, expected)
   }
 })
@@ -414,9 +460,9 @@ test_that("Forecaster propagates predict parameters changed after training", {
   for (learner in make_forecasters(lrn("regr.debug"), lags = 1:3)) {
     learner$train(task, 1:132)
     expect_prediction(learner$predict(task, 133:144))
-    learner$param_set$values$error_predict = 1
+    learner$param_set$values$regr.debug.error_predict = 1
     expect_error(learner$predict(task, 133:144))
-    learner$param_set$values$error_predict = 0
+    learner$param_set$values$regr.debug.error_predict = 0
     expect_prediction(learner$predict(task, 133:144))
   }
 })
@@ -428,17 +474,15 @@ test_that("Forecaster deep clone does not share state", {
     expected = learner$predict(task, 131:132)
     clone = learner$clone(deep = TRUE)
     expect_false(identical(clone$state$train_task, learner$state$train_task))
-    expect_false(identical(clone$features[[1L]], learner$features[[1L]]))
-    expect_false(identical(clone$model$features[[1L]], learner$model$features[[1L]]))
     expect_false(identical(clone$learner, learner$learner))
     # the learner stays untrained, the model holds the states
     expect_null(learner$learner$model)
 
     clone$predict_type = "se"
-    clone$param_set$set_values(robust = TRUE)
+    clone$param_set$set_values(regr.featureless.robust = TRUE)
     expect_false(allMissing(clone$predict(task, 131:132)$se))
     expect_identical(learner$predict_type, "response")
-    expect_false(isTRUE(learner$param_set$values$robust))
+    expect_false(isTRUE(learner$param_set$values$regr.featureless.robust))
     expect_identical(learner$predict(task, 131:132)$response, expected$response)
   }
 })
@@ -454,11 +498,11 @@ test_that("Forecaster predict type", {
       {
         learner$predict_type = "prob"
       },
-      "predict type 'prob'",
+      "'prob'",
       class = "Mlr3ErrorConfig"
     )
   }
-  learner = RecursiveForecaster$new(lrn("regr.featureless"), predict_type = "se")
+  learner = RecursiveForecaster$new(lrn("regr.featureless", predict_type = "se"))
   expect_identical(learner$predict_type, "se")
   expect_identical(learner$learner$predict_type, "se")
 })
@@ -483,7 +527,8 @@ test_that("Forecaster propagates quantiles to every learner in an ensemble graph
     po("learner", lrn("regr.featureless"), id = "b")
   )) %>>%
     po("regravg", innum = 2L)
-  for (learner in make_forecasters(ensemble, lags = 1:3, predict_type = "quantiles", horizons = 3L)) {
+  for (learner in make_forecasters(ensemble, lags = 1:3, horizons = 3L)) {
+    learner$predict_type = "quantiles"
     learner$quantiles = c(0.1, 0.5, 0.9)
     learner$quantile_response = 0.5
     expect_equal(learner$quantiles, c(0.1, 0.5, 0.9))

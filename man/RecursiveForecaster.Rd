@@ -8,11 +8,9 @@ A \link{Forecaster} for iterative one-step-ahead forecasting:
 a single learner is fitted to predict the next step,
 then applied recursively, feeding each prediction back into the features of the next step.
 
-This is the learner inside \link{mlr_pipeops_fcst.recursive}, which is how it is usually used,
-e.g. via \code{\link[=recursive_forecaster]{recursive_forecaster()}}.
-The learner is fitted on features derived from the history of each series,
-described by the PipeOps in front of that PipeOp, e.g. \link{mlr_pipeops_fcst.lags}.
-See \link{Forecaster} for where preprocessing goes, which rows get fitted values, and how to use target transformations.
+\code{\link[=recursive_forecaster]{recursive_forecaster()}} is a shortcut to construct it.
+See \link{Forecaster} for how to compute features from the history of each series, which rows get fitted values,
+and how to use target transformations.
 }
 \section{Rows to forecast}{
 
@@ -32,23 +30,10 @@ For calibrated multi-step intervals, prefer \link{DirectForecaster}.
 
 If \code{learner} has the \code{"validation"} property, the forecaster supports validation and internal tuning as well,
 e.g. early stopping.
-Configure it with \code{\link[mlr3:set_validate]{mlr3::set_validate()}} on the graph learner the forecaster is part of,
-or with \code{\link[=set_validate.Forecaster]{set_validate.Forecaster()}} on the forecaster itself.
+Configure it with \code{\link[mlr3:set_validate]{mlr3::set_validate()}}, see \code{\link[=set_validate.Forecaster]{set_validate.Forecaster()}}.
 
-Internal tuning currently does not work for a graph learner inside another graph learner,
-which is a limitation of \CRANpkg{paradox}.
-This affects two setups:
-\itemize{
-\item The graph learner of the forecaster is placed in another graph, e.g. in \code{ppl("targettrafo")}.
-Combine the graphs instead, i.e., pass the graph of the forecaster and not the graph learner, see \link{Forecaster}.
-\item \code{learner} is a graph, e.g. to preprocess the features of the history.
-Use the forecaster without a graph around it instead and set its features directly.
-The parameters of the features are then not part of the parameter set and cannot be tuned.
-}
-
-\if{html}{\out{<div class="sourceCode r">}}\preformatted{flrn = RecursiveForecaster$new(po("scale") \%>>\% lrn("regr.xgboost"))
-flrn$features = list(po("fcst.lags", lags = 1:12))
-}\if{html}{\out{</div>}}
+Internal tuning currently does not work for a forecaster inside a graph, e.g. in \code{ppl("targettrafo")},
+because of a bug in \CRANpkg{paradox}, see \url{https://github.com/mlr-org/paradox/issues/434}.
 }
 
 \examples{
@@ -58,15 +43,15 @@ library(mlr3pipelines)
 task = tsk("airpassengers")
 split = partition(task, ratio = 0.8)
 
-# the forecaster is the learner of po("fcst.recursive")
 graph = po("fcst.lags", lags = 1:3) \%>>\%
   po("fcst.rolling", window_sizes = 6L) \%>>\%
-  po("fcst.recursive", learner = lrn("regr.rpart"))
-graph$pipeops$fcst.recursive$learner
-
-flrn = as_learner(graph)
+  lrn("regr.rpart")
+flrn = RecursiveForecaster$new(graph)
 flrn$train(task, split$train)
 flrn$predict(task, split$test)
+
+# the fitted learner
+flrn$learner_model
 \dontshow{\}) # examplesIf}
 }
 \section{Super classes}{
@@ -109,13 +94,13 @@ Read-only.}
   <li><span class="pkg-link" data-pkg="mlr3" data-topic="Learner" data-id="help"><a href='../../mlr3/html/Learner.html#method-Learner-help'><code>mlr3::Learner$help()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="mlr3" data-topic="Learner" data-id="predict"><a href='../../mlr3/html/Learner.html#method-Learner-predict'><code>mlr3::Learner$predict()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="mlr3" data-topic="Learner" data-id="predict_newdata"><a href='../../mlr3/html/Learner.html#method-Learner-predict_newdata'><code>mlr3::Learner$predict_newdata()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="mlr3" data-topic="Learner" data-id="print"><a href='../../mlr3/html/Learner.html#method-Learner-print'><code>mlr3::Learner$print()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="mlr3" data-topic="Learner" data-id="reset"><a href='../../mlr3/html/Learner.html#method-Learner-reset'><code>mlr3::Learner$reset()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="mlr3" data-topic="Learner" data-id="train"><a href='../../mlr3/html/Learner.html#method-Learner-train'><code>mlr3::Learner$train()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="mlr3forecast" data-topic="Forecaster" data-id="importance"><a href='../../mlr3forecast/html/Forecaster.html#method-Forecaster-importance'><code>Forecaster$importance()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="mlr3forecast" data-topic="Forecaster" data-id="marshal"><a href='../../mlr3forecast/html/Forecaster.html#method-Forecaster-marshal'><code>Forecaster$marshal()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="mlr3forecast" data-topic="Forecaster" data-id="oob_error"><a href='../../mlr3forecast/html/Forecaster.html#method-Forecaster-oob_error'><code>Forecaster$oob_error()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="mlr3forecast" data-topic="Forecaster" data-id="predict_newdata_fast"><a href='../../mlr3forecast/html/Forecaster.html#method-Forecaster-predict_newdata_fast'><code>Forecaster$predict_newdata_fast()</code></a></span></li>
-  <li><span class="pkg-link" data-pkg="mlr3forecast" data-topic="Forecaster" data-id="print"><a href='../../mlr3forecast/html/Forecaster.html#method-Forecaster-print'><code>Forecaster$print()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="mlr3forecast" data-topic="Forecaster" data-id="selected_features"><a href='../../mlr3forecast/html/Forecaster.html#method-Forecaster-selected_features'><code>Forecaster$selected_features()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="mlr3forecast" data-topic="Forecaster" data-id="unmarshal"><a href='../../mlr3forecast/html/Forecaster.html#method-Forecaster-unmarshal'><code>Forecaster$unmarshal()</code></a></span></li>
 </ul>
@@ -127,20 +112,17 @@ Read-only.}
   Creates a new instance of this \link[R6:R6Class]{R6} class.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{RecursiveForecaster$new(learner, id = NULL, predict_type = NULL)}
+    \preformatted{RecursiveForecaster$new(learner, id = NULL)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{learner}}{(\link[mlr3:Learner]{mlr3::Learner} | \link[mlr3pipelines:Graph]{mlr3pipelines::Graph} | \link[mlr3pipelines:PipeOp]{mlr3pipelines::PipeOp})\cr
-The regression learner to fit, or a graph ending in one.
-PipeOps in the graph see the features of the history of each series as columns, see \link{Forecaster}.}
+The regression learner to fit, or a graph ending in one, e.g. to compute features from the history of each series.}
       \item{\code{id}}{(\code{character(1)} | \code{NULL})\cr
 Identifier for the new instance.
-Defaults to the id of the learner with the forecasting strategy as suffix, e.g. \code{"regr.rpart.recursive"}.}
-      \item{\code{predict_type}}{(\code{character(1)} | \code{NULL})\cr
-Predict type. Defaults to the predict type of \code{learner}.}
+Defaults to the id of \code{learner} with the forecasting strategy as suffix, e.g. \code{"regr.rpart.recursive"}.}
     }
     \if{html}{\out{</div>}}
   }

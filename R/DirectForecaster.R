@@ -4,16 +4,14 @@
 #' A [Forecaster] that fits a separate learner for each forecast horizon.
 #' Unlike [RecursiveForecaster], predictions do not feed back into subsequent steps (no error accumulation).
 #'
-#' This is the learner inside [mlr_pipeops_fcst.direct], which is how it is usually used,
-#' e.g. via [direct_forecaster()].
-#' The features derived from the history of each series,
-#' described by the PipeOps in front of that PipeOp, e.g. [mlr_pipeops_fcst.lags],
-#' describe the series up to the forecast origin.
-#' The learner for horizon `h` is fitted to predict the target `h` steps after the origin from these features.
+#' The learner for horizon `h` is fitted to predict the target from the features of the history `h` steps earlier,
+#' i.e., on a task with `task$horizon = h`, see [TaskFcst].
 #' For example, lags `1:3` are the lags `h:(h + 2)` of the target of the learner for horizon `h`,
 #' so at predict time only observed values are needed.
 #' All other features, e.g. date features, are those of the row to predict.
-#' See [Forecaster] for where preprocessing goes and how to use target transformations.
+#'
+#' [direct_forecaster()] is a shortcut to construct it.
+#' See [Forecaster] for how to compute features from the history of each series, and how to use target transformations.
 #'
 #' @section Rows to predict:
 #' Rows that follow the last observation of their series are predicted by the learner for their horizon,
@@ -23,7 +21,8 @@
 #' @section Fitted learners:
 #' `$learner` is the untrained learner shared by all horizons.
 #' The model stores one fitted learner per horizon, named `h1`, `h2`, etc.,
-#' and `$native_model`, `$importance()`, `$selected_features()`, and `$oob_error()` return one result for each.
+#' and `$learner_model`, `$native_model`, `$importance()`, `$selected_features()`, and `$oob_error()`
+#' return one result for each.
 #' Since these do not match what mlr3 expects of the corresponding properties,
 #' the forecaster does not have them and supports neither validation nor internal tuning.
 #'
@@ -38,15 +37,15 @@
 #' task = tsk("airpassengers")
 #' split = partition(task, ratio = 0.8)
 #'
-#' # the forecaster is the learner of po("fcst.direct")
 #' graph = po("fcst.lags", lags = 1:3) %>>%
 #'   po("fcst.rolling", window_sizes = 6L) %>>%
-#'   po("fcst.direct", learner = lrn("regr.rpart"), horizons = length(split$test))
-#' graph$pipeops$fcst.direct$learner
-#'
-#' flrn = as_learner(graph)
+#'   lrn("regr.rpart")
+#' flrn = DirectForecaster$new(graph, horizons = length(split$test))
 #' flrn$train(task, split$train)
 #' flrn$predict(task, split$test)
+#'
+#' # the learner fitted for the first horizon
+#' flrn$learner_model$h1
 #' }
 DirectForecaster = R6Class(
   "DirectForecaster",
@@ -57,7 +56,7 @@ DirectForecaster = R6Class(
     #' @param horizons (`integer()`)\cr
     #'   Either a single integer `H` (expanded to `1:H`) or an integer vector of specific horizons.
     #'   One learner is fitted per horizon.
-    initialize = function(learner, horizons, id = NULL, predict_type = NULL) {
+    initialize = function(learner, horizons, id = NULL) {
       horizons = assert_integerish(
         horizons,
         lower = 1L,
@@ -72,7 +71,6 @@ DirectForecaster = R6Class(
         learner = learner,
         id = id,
         suffix = "direct",
-        predict_type = predict_type,
         # one learner per horizon: validation and internal tuning have no single delegate, and importance(),
         # selected_features(), and oob_error() return one result per horizon instead of the single value the
         # mlr3 property contract promises
@@ -97,34 +95,46 @@ DirectForecaster = R6Class(
     horizons = function(rhs) {
       assert_ro_binding(rhs)
       private$.horizons
+    },
+
+    #' @field hash (`character(1)`)\cr
+    #' Hash (unique identifier) for this object.
+    #' Read-only.
+    hash = function(rhs) {
+      assert_ro_binding(rhs)
+      calculate_hash(super$hash, private$.horizons)
+    },
+
+    #' @field phash (`character(1)`)\cr
+    #' Hash (unique identifier) for this partial object, excluding the hyperparameter values.
+    #' Read-only.
+    phash = function(rhs) {
+      assert_ro_binding(rhs)
+      calculate_hash(super$phash, private$.horizons)
     }
   ),
 
   private = list(
     .horizons = NULL,
 
-    .extra_hash = function() {
-      private$.horizons
-    },
-
-    .fit = function(feat, index) {
+    .fit = function(task) {
       horizons = private$.horizons
-      learner = private$.learner
-      ids = which(index$fitted)
-      feat = fcst_add_hist(feat)
       states = map(horizons, function(h) {
-        task = fcst_learner_task(feat, index, ids, shift = h - 1L)
-        # the largest horizon drops every series that a smaller one drops
-        task$filter(fcst_train_rows(task, feat$cols, warn = h == max(horizons)))
-        learner$train(task)
-        learner$state
+        task$horizon = h
+        withCallingHandlers(private$.train_learner(task), Mlr3WarningFcstDroppedSeries = function(w) {
+          # the largest horizon drops every series that a smaller one drops
+          if (h < max(horizons)) {
+            invokeRestart("muffleWarning")
+          }
+        })
       })
       set_names(states, paste0("h", horizons))
     },
 
-    .forecast = function(frame, task, index, meta) {
+    .forecast = function(frame, meta) {
+      index = fcst_frame_index(frame, meta)
       horizons = private$.horizons
-      ids = which(!index$known & !is.na(index$req))
+      ids = which(!index$known)
       h = index$h[ids]
       if (any(h > max(horizons))) {
         error_input(
@@ -133,30 +143,25 @@ DirectForecaster = R6Class(
           max(horizons)
         )
       }
-      i = match(h, horizons)
-      if (anyNA(i)) {
+      if (any(h %nin% horizons)) {
         error_input(
           "The rows to predict require step(s) %s which were not trained (horizons: %s).",
-          str_collapse(sort(unique(h[is.na(i)]))),
+          str_collapse(sort(setdiff(h, horizons))),
           str_collapse(horizons)
         )
       }
 
-      # the history features of every horizon are those of the first step after the last known observation
-      feat = fcst_add_hist(private$.featurize(task, seq_row(index)))
-      unname(imap(split(ids, i), function(ids, i) {
-        i = as.integer(i)
-        private$.predict_rows(feat, index, ids, i, shift = horizons[[i]] - 1L)
-      }))
+      task = fcst_frame_task(frame, meta)
+      known = which(index$known)
+      map(sort(unique(h)), function(s) {
+        prediction = private$.predict_rows(task, ids[h == s], history = known, horizon = s, i = match(s, horizons))
+        renumber_prediction(prediction, index$req)
+      })
     },
 
-    .fitted_learner = function() {
+    .fitted_horizon = function() {
       # the horizons are sorted
-      list(i = 1L, shift = private$.horizons[[1L]] - 1L)
-    },
-
-    .padding_steps = function(h) {
-      1L
+      private$.horizons[[1L]]
     }
   )
 )

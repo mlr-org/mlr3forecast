@@ -7,16 +7,14 @@
 A \link{Forecaster} that fits a separate learner for each forecast horizon.
 Unlike \link{RecursiveForecaster}, predictions do not feed back into subsequent steps (no error accumulation).
 
-This is the learner inside \link{mlr_pipeops_fcst.direct}, which is how it is usually used,
-e.g. via \code{\link[=direct_forecaster]{direct_forecaster()}}.
-The features derived from the history of each series,
-described by the PipeOps in front of that PipeOp, e.g. \link{mlr_pipeops_fcst.lags},
-describe the series up to the forecast origin.
-The learner for horizon \code{h} is fitted to predict the target \code{h} steps after the origin from these features.
+The learner for horizon \code{h} is fitted to predict the target from the features of the history \code{h} steps earlier,
+i.e., on a task with \code{task$horizon = h}, see \link{TaskFcst}.
 For example, lags \code{1:3} are the lags \code{h:(h + 2)} of the target of the learner for horizon \code{h},
 so at predict time only observed values are needed.
 All other features, e.g. date features, are those of the row to predict.
-See \link{Forecaster} for where preprocessing goes and how to use target transformations.
+
+\code{\link[=direct_forecaster]{direct_forecaster()}} is a shortcut to construct it.
+See \link{Forecaster} for how to compute features from the history of each series, and how to use target transformations.
 }
 \section{Rows to predict}{
 
@@ -29,7 +27,8 @@ Rows the learners were fitted on get the fitted values of the learner for the sm
 
 \verb{$learner} is the untrained learner shared by all horizons.
 The model stores one fitted learner per horizon, named \code{h1}, \code{h2}, etc.,
-and \verb{$native_model}, \verb{$importance()}, \verb{$selected_features()}, and \verb{$oob_error()} return one result for each.
+and \verb{$learner_model}, \verb{$native_model}, \verb{$importance()}, \verb{$selected_features()}, and \verb{$oob_error()}
+return one result for each.
 Since these do not match what mlr3 expects of the corresponding properties,
 the forecaster does not have them and supports neither validation nor internal tuning.
 }
@@ -42,15 +41,15 @@ library(mlr3pipelines)
 task = tsk("airpassengers")
 split = partition(task, ratio = 0.8)
 
-# the forecaster is the learner of po("fcst.direct")
 graph = po("fcst.lags", lags = 1:3) \%>>\%
   po("fcst.rolling", window_sizes = 6L) \%>>\%
-  po("fcst.direct", learner = lrn("regr.rpart"), horizons = length(split$test))
-graph$pipeops$fcst.direct$learner
-
-flrn = as_learner(graph)
+  lrn("regr.rpart")
+flrn = DirectForecaster$new(graph, horizons = length(split$test))
 flrn$train(task, split$train)
 flrn$predict(task, split$test)
+
+# the learner fitted for the first horizon
+flrn$learner_model$h1
 }
 \dontshow{\}) # examplesIf}
 }
@@ -62,6 +61,14 @@ flrn$predict(task, split$test)
   \describe{
     \item{\code{horizons}}{(\code{integer()})\cr
 The horizons a learner is fitted for.
+Read-only.}
+
+    \item{\code{hash}}{(\code{character(1)})\cr
+Hash (unique identifier) for this object.
+Read-only.}
+
+    \item{\code{phash}}{(\code{character(1)})\cr
+Hash (unique identifier) for this partial object, excluding the hyperparameter values.
 Read-only.}
   }
   \if{html}{\out{</div>}}
@@ -100,23 +107,20 @@ Read-only.}
   Creates a new instance of this \link[R6:R6Class]{R6} class.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{DirectForecaster$new(learner, horizons, id = NULL, predict_type = NULL)}
+    \preformatted{DirectForecaster$new(learner, horizons, id = NULL)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{learner}}{(\link[mlr3:Learner]{mlr3::Learner} | \link[mlr3pipelines:Graph]{mlr3pipelines::Graph} | \link[mlr3pipelines:PipeOp]{mlr3pipelines::PipeOp})\cr
-The regression learner to fit, or a graph ending in one.
-PipeOps in the graph see the features of the history of each series as columns, see \link{Forecaster}.}
+The regression learner to fit, or a graph ending in one, e.g. to compute features from the history of each series.}
       \item{\code{horizons}}{(\code{integer()})\cr
 Either a single integer \code{H} (expanded to \code{1:H}) or an integer vector of specific horizons.
 One learner is fitted per horizon.}
       \item{\code{id}}{(\code{character(1)} | \code{NULL})\cr
 Identifier for the new instance.
-Defaults to the id of the learner with the forecasting strategy as suffix, e.g. \code{"regr.rpart.recursive"}.}
-      \item{\code{predict_type}}{(\code{character(1)} | \code{NULL})\cr
-Predict type. Defaults to the predict type of \code{learner}.}
+Defaults to the id of \code{learner} with the forecasting strategy as suffix, e.g. \code{"regr.rpart.recursive"}.}
     }
     \if{html}{\out{</div>}}
   }

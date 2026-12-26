@@ -120,14 +120,6 @@ test_that("RecursiveForecaster cannot skip steps if the learner needs other feat
   expect_snapshot(learner$predict(task, 38:40), error = TRUE)
 })
 
-test_that("RecursiveForecaster print", {
-  learner = recursive_fcst(lrn("regr.rpart"), lags = 1:3, features = list(po("fcst.rolling")))
-  out = capture.output(print(learner))
-  expect_match(out, "Features: fcst.lags and fcst.rolling", all = FALSE, fixed = TRUE)
-  out = capture.output(print(recursive_fcst(lrn("regr.rpart"))))
-  expect_false(any(grepl("Features", out, fixed = TRUE)))
-})
-
 test_that("RecursiveForecaster exposes the base learner", {
   learner = recursive_fcst(as_learner(po("scale") %>>% lrn("regr.rpart")), lags = 1:3)
   expect_identical(learner$base_learner(0L), learner)
@@ -178,8 +170,8 @@ test_that("RecursiveForecaster supports validation", {
   expect_identical(learner$learner$validate, "predefined")
 
   learner$train(task)
-  expect_named(learner$internal_valid_scores, "mse")
-  expect_number(learner$internal_valid_scores$mse)
+  expect_named(learner$internal_valid_scores, "regr.stub.mse")
+  expect_number(learner$internal_valid_scores$regr.stub.mse)
 
   # validation rows are part of the history, so the rows after them are forecast from the last of them
   split = partition(task, ratio = 0.9)
@@ -206,7 +198,7 @@ test_that("RecursiveForecaster supports predefined validation tasks", {
 
   # the first rows lack the lags, the validation rows are not fitted
   expect_identical(learner$native_model$mean, mean(y[4:132]))
-  expect_equal(learner$internal_valid_scores$mse, mean((y[133:144] - mean(y[4:132]))^2))
+  expect_equal(learner$internal_valid_scores$regr.stub.mse, mean((y[133:144] - mean(y[4:132]))^2))
   expect_identical(learner$model$history[["..fitted"]], rep(c(TRUE, FALSE), c(132L, 12L)))
 })
 
@@ -244,11 +236,28 @@ test_that("RecursiveForecaster delegates importance, selected_features, and oob_
   expect_false(is.null(base$model))
 })
 
-test_that("RecursiveForecaster can be tuned", {
+test_that("RecursiveForecaster is configured for validation inside a graph learner", {
+  task = tsk("airpassengers")
+  y = task$truth()
+  task$internal_valid_task = 133:144
+  learner = as_learner(po("nop") %>>% recursive_fcst(make_property_stub_learner(), lags = 1:3, id = "flrn"))
+  expect_subset(c("validation", "internal_tuning"), learner$properties)
+  set_validate(learner, validate = "predefined")
+  forecaster = learner$graph$pipeops$flrn$learner
+  expect_identical(forecaster$validate, "predefined")
+  expect_identical(forecaster$base_learner()$validate, "predefined")
+  learner$train(task)
+  expect_equal(learner$internal_valid_scores$flrn.regr.stub.mse, mean((y[133:144] - mean(y[4:132]))^2))
+
+  set_validate(learner, validate = NULL)
+  expect_null(learner$graph$pipeops$flrn$learner$validate)
+})
+
+test_that("RecursiveForecaster tunes the features and the learner together", {
   skip_if_not_installed("mlr3tuning")
   task = tsk("airpassengers")
-  learner = recursive_fcst(make_property_stub_learner(), lags = 1:3)
-  learner$param_set$set_values(shift = to_tune(0, 1))
+  learner = recursive_fcst(make_property_stub_learner(), lags = to_tune(p_int(1L, 6L, trafo = seq_len)))
+  learner$param_set$set_values(regr.stub.shift = to_tune(0, 1))
   at = mlr3tuning::auto_tuner(
     tuner = mlr3tuning::tnr("random_search"),
     learner = learner,
@@ -257,7 +266,27 @@ test_that("RecursiveForecaster can be tuned", {
     term_evals = 2L
   )
   expect_error(at$train(task), NA)
-  expect_number(at$tuning_result$shift)
+  expect_number(at$tuning_result$regr.stub.shift)
+  lags = at$learner$learner_model$model$fcst.lags$param_vals$lags
+  expect_identical(lags, seq_len(at$tuning_result$fcst.lags.lags))
+})
+
+test_that("RecursiveForecaster takes an AutoTuner as learner", {
+  skip_if_not_installed("mlr3tuning")
+  task = tsk("airpassengers")
+  graph = history_graph(make_property_stub_learner(), lags = to_tune(p_int(1L, 6L, trafo = seq_len)))
+  at = mlr3tuning::auto_tuner(
+    tuner = mlr3tuning::tnr("random_search"),
+    learner = as_learner(graph),
+    resampling = rsmp("fcst.holdout", ratio = 0.8),
+    measure = msr("regr.rmse"),
+    term_evals = 2L
+  )
+  learner = recursive_forecaster(at)$train(task, 1:132)
+  expect_prediction(learner$predict(task, 133:144))
+  expect_class(learner$learner_model, "AutoTuner")
+  expect_identical(learner$learner_model$learner$model$fcst.lags$history$nrow, 132L)
+  expect_error(recursive_forecaster(at, lags = 1:3), "already contains")
 })
 
 test_that("RecursiveForecaster supports internal tuning", {
@@ -266,24 +295,24 @@ test_that("RecursiveForecaster supports internal tuning", {
   learner = recursive_fcst(make_property_stub_learner(), lags = 1:3)
   set_validate(learner, validate = "test")
   learner$param_set$set_values(
-    early_stopping = TRUE,
-    iter = to_tune(upper = 16L, internal = TRUE)
+    regr.stub.early_stopping = TRUE,
+    regr.stub.iter = to_tune(upper = 16L, internal = TRUE)
   )
   at = mlr3tuning::auto_tuner(
     tuner = mlr3tuning::tnr("internal"),
     learner = learner,
     resampling = rsmp("fcst.holdout", ratio = 0.8),
-    measure = msr("internal_valid_score", select = "mse", minimize = TRUE),
+    measure = msr("internal_valid_score", select = "regr.stub.mse", minimize = TRUE),
     term_evals = 1L
   )
   at$train(task)
 
   internal_tuned = at$tuning_result$internal_tuned_values[[1L]]
-  expect_named(internal_tuned, "iter")
-  expect_identical(internal_tuned$iter, 8L)
+  expect_named(internal_tuned, "regr.stub.iter")
+  expect_identical(internal_tuned$regr.stub.iter, 8L)
   # disable_in_tune switches early stopping off for the final refit
-  expect_false(at$learner$param_set$values$early_stopping)
-  expect_identical(at$learner$param_set$values$iter, 8L)
+  expect_false(at$learner$param_set$values$regr.stub.early_stopping)
+  expect_identical(at$learner$param_set$values$regr.stub.iter, 8L)
 })
 
 test_that("RecursiveForecaster rejects parallel prediction", {
@@ -294,7 +323,7 @@ test_that("RecursiveForecaster rejects parallel prediction", {
     {
       learner$parallel_predict = TRUE
     },
-    "parallel prediction"
+    "does not support"
   )
   expect_false(learner$parallel_predict)
 })

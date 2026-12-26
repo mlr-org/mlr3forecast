@@ -74,13 +74,15 @@ Use an integer order column with \code{period = 5} instead.
 
 \section{Limitations}{
 
-Inside the \code{learner} of a \link{Forecaster} such as \link{RecursiveForecaster} only the target of the learner is transformed,
-while lag and rolling features are still computed from the original target.
+Inside the \code{learner} of a \link{Forecaster} such as \link{RecursiveForecaster},
+this PipeOp must come after the PipeOps that compute features from the history of the target,
+e.g. \link{mlr_pipeops_fcst.lags}.
+Only the target of the learner is transformed, these features are still computed from the original target.
 With \code{lambda = NULL}, each horizon's model of a \link{DirectForecaster} then estimates its own \code{lambda}
 from the rows it is trained on.
 The forecasts of a \link{RecursiveForecaster} can then grow without bound over the forecast horizon,
 because each prediction is transformed back before it becomes a feature of the next step.
-To transform the features as well, wrap the graph of the forecaster with \code{ppl("targettrafo", ...)}.
+To transform the features as well, wrap the forecaster with \code{ppl("targettrafo", ...)}.
 }
 
 \examples{
@@ -90,8 +92,7 @@ library(mlr3pipelines)
 task = tsk("airpassengers")
 split = partition(task, ratio = 0.8)
 flrn = as_learner(ppl("targettrafo",
-  graph = po("fcst.lags", lags = 1:3) \%>>\%
-    po("fcst.direct", learner = lrn("regr.rpart"), horizons = length(split$test)),
+  graph = direct_forecaster(lrn("regr.rpart"), lags = 1:3, horizons = length(split$test)),
   trafo_pipeop = po("fcst.targetboxcox")
 ))
 flrn$train(task, split$train)

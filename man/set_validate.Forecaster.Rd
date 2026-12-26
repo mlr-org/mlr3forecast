@@ -25,8 +25,8 @@ and configures its \code{learner} to use that data.
 See \link[mlr3:Learner]{mlr3::Learner} for the meaning of \code{validate}.
 Errors if the forecaster does not support validation.
 
-For a forecaster inside a graph learner, e.g. one made by \code{\link[=recursive_forecaster]{recursive_forecaster()}},
-call \code{\link[mlr3:set_validate]{mlr3::set_validate()}} on the graph learner, which configures the forecaster as well.
+For a forecaster inside a graph learner, call \code{\link[mlr3:set_validate]{mlr3::set_validate()}} on the graph learner,
+which configures the forecaster as well.
 
 A numeric ratio is split chronologically per key (via \code{\link[mlr3:partition]{partition()}}),
 so the validation set is always the most recent fraction of each series.

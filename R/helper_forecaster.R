@@ -1,49 +1,3 @@
-# key, order, and `cols` of the task's rows, one block per series in "..series", in chronological order.
-# Missing steps of a series are padded with NA rows, so that positional offsets within a series are step distances.
-# "..id" holds the row id, which is NA for padded rows.
-fcst_grid_data = function(task, cols = task$target_names) {
-  if (!inherits(task, "TaskFcst")) {
-    error_input("Features of the history of a series require a forecast task, but task '%s' is none.", task$id)
-  }
-  key_cols = task$col_roles$key
-  order_col = task$col_roles$order
-  dt = task$data(cols = unique(c(key_cols, order_col, cols)))
-  set(dt, j = "..id", value = task$row_ids)
-  setorderv(dt, c(key_cols, order_col))
-  series = if (length(key_cols) > 0L) rleidv(dt, key_cols) else rep.int(1L, nrow(dt))
-  steps = grid_steps(dt[[order_col]], series, task$freq)
-  if (anyNA(steps)) {
-    error_input(
-      "%i row(s) of task '%s' are not on the grid of its frequency (%s).",
-      count_missing(steps),
-      task$id,
-      format(task$freq)
-    )
-  }
-
-  if (any(steps != rowid(series) - 1L)) {
-    n_steps = steps[cumsum(tabulate(series))] + 1
-    offsets = cumsum(c(0, n_steps[-length(n_steps)]))
-    pos = offsets[series] + steps + 1
-    if (anyDuplicated(pos) > 0L) {
-      error_input("Task '%s' has several rows for the same time point of a series.", task$id)
-    }
-    rows = rep.int(NA_integer_, sum(n_steps))
-    rows[pos] = seq_row(dt)
-    dt = dt[rows]
-    series = rep.int(seq_along(n_steps), n_steps)
-  }
-  set(dt, j = "..series", value = series)
-  dt
-}
-
-# adds the columns `cols` of a table made by fcst_grid_data() to the task
-fcst_cbind_grid = function(task, dt, cols) {
-  dt = dt[!is.na(dt[["..id"]]), c("..id", cols), with = FALSE]
-  setnames(dt, "..id", task$backend$primary_key)
-  task$cbind(dt)
-}
-
 # the columns and settings of the training task from which a forecaster rebuilds tasks out of data
 fcst_meta = function(task) {
   roles = task$col_roles
@@ -69,8 +23,45 @@ fcst_frame = function(task, meta, weights = TRUE) {
   frame
 }
 
-# sorts the frame chronologically by series and returns the series and grid step of each row.
-# Row `i` of the frame gets row id `i` in the task built by fcst_frame_task().
+# task with the rows of the frame, row `i` of the frame gets row id `i`
+fcst_frame_task = function(frame, meta) {
+  set(frame, j = "..row_id", value = seq_row(frame))
+  # rows that are only there for their history, e.g. padded steps, have neither an offset nor a weight
+  for (col in intersect(meta$offset, names(frame))) {
+    set(frame, i = which(is.na(frame[[col]])), j = col, value = 0)
+  }
+  for (col in intersect(meta$weights, names(frame))) {
+    set(frame, i = which(is.na(frame[[col]])), j = col, value = 1)
+  }
+  # PipeOps can change features, e.g. scale a numeric time index, which must not change the order or the series
+  shared = intersect(c(meta$order, meta$key), meta$features)
+  if (length(shared) > 0L) {
+    set(frame, j = paste0("..", shared), value = frame[, shared, with = FALSE])
+  }
+  role_cols = function(cols) replace(cols, cols %chin% shared, paste0("..", intersect(cols, shared)))
+
+  backend = DataBackendDataTable$new(frame, "..row_id")
+  # look rows up by position, which is faster
+  backend$compact_seq = TRUE
+  task = TaskFcst$new(
+    id = meta$id,
+    backend = backend,
+    target = meta$target,
+    order = role_cols(meta$order),
+    key = role_cols(meta$key),
+    freq = meta$freq
+  )
+  roles = task$col_roles
+  roles$feature = intersect(meta$features, names(frame))
+  roles$offset = intersect(meta$offset, names(frame))
+  roles$weights_learner = intersect(meta$weights, names(frame))
+  task$col_roles = roles
+  task
+}
+
+# Sorts a frame with the columns "..known" and "..req" chronologically by series
+# and returns for each of its rows the series, the grid step, these two columns,
+# the last known row at or before it (`origin`), and the number of steps since then (`h`).
 fcst_frame_index = function(frame, meta) {
   setorderv(frame, c(meta$key, meta$order))
   series = if (length(meta$key) > 0L) rleidv(frame, meta$key) else rep.int(1L, nrow(frame))
@@ -82,90 +73,38 @@ fcst_frame_index = function(frame, meta) {
       format(meta$freq)
     )
   }
-  data.table(series = series, step = step)
-}
 
-fcst_frame_task = function(frame, meta) {
-  set(frame, j = "..row_id", value = seq_row(frame))
-  # rows that are only there for their history, e.g. padded steps, have neither an offset nor a weight
-  for (col in intersect(meta$offset, names(frame))) {
-    set(frame, i = which(is.na(frame[[col]])), j = col, value = 0)
+  known = frame[["..known"]]
+  origin = cummax(fifelse(known, seq_along(known), 0L))
+  origin[origin == 0L | series[pmax(origin, 1L)] != series] = NA_integer_
+  lost = which(is.na(origin))
+  if (length(lost) > 0L) {
+    if (length(meta$key) == 0L) {
+      error_input("No training rows before the rows to predict.")
+    }
+    error_input(
+      "No training rows before the rows to predict for key group(s) %s.",
+      str_collapse(key_labels(unique(frame[lost, meta$key, with = FALSE])), quote = "'")
+    )
   }
-  for (col in intersect(meta$weights, names(frame))) {
-    set(frame, i = which(is.na(frame[[col]])), j = col, value = 1)
-  }
-  backend = DataBackendDataTable$new(frame, "..row_id")
-  task = TaskFcst$new(meta$id, backend, target = meta$target, order = meta$order, key = meta$key, freq = meta$freq)
-  roles = task$col_roles
-  roles$feature = intersect(meta$features, names(frame))
-  roles$offset = intersect(meta$offset, names(frame))
-  roles$weights_learner = intersect(meta$weights, names(frame))
-  task$col_roles = roles
-  task
+  data.table(
+    series = series,
+    step = step,
+    known = known,
+    req = frame[["..req"]],
+    origin = origin,
+    h = as.integer(step - step[origin])
+  )
 }
 
-# row of the index `shift` steps before each row in its series, NA if there is none
-fcst_shifted_rows = function(index, shift) {
-  if (shift == 0L) {
-    return(seq_row(index))
-  }
-  index[list(series = index$series, step = index$step - shift), on = c("series", "step"), which = TRUE]
-}
-
-# adds the history features of all rows to the output of .featurize(), from which fcst_learner_task() shifts them
-fcst_add_hist = function(feat) {
-  values = feat$task$data(cols = feat$cols)
-  set(values, j = "..row_id", value = feat$task$row_ids)
-  insert_named(feat, list(values = values))
-}
-
-# the task a learner sees for the rows `ids`: the output of the features graph,
-# with the history features taken from the row `shift` steps earlier in the series
-fcst_learner_task = function(feat, index, ids, shift = 0L) {
-  task = feat$task$clone()
-  task$row_roles$use = ids
-  if (shift == 0L || length(feat$cols) == 0L) {
-    return(task)
-  }
-  if (is.null(feat$values)) {
-    feat = fcst_add_hist(feat)
-  }
-  rows = match(fcst_shifted_rows(index, shift)[ids], feat$values[["..row_id"]])
-  hist = feat$values[rows, feat$cols, with = FALSE]
-  set(hist, j = "..row_id", value = ids)
-  task$select(setdiff(task$feature_names, feat$cols))$cbind(hist)
-}
-
-# rows among `ids` whose history features are complete
-fcst_complete_rows = function(task, hist_cols, ids = task$row_ids) {
-  if (length(hist_cols) == 0L) {
-    return(ids)
-  }
-  ids[stats::complete.cases(task$data(rows = ids, cols = hist_cols))]
-}
-
-# number of steps before a row that the history features reach back
-fcst_lookback = function(features) {
-  max(0, map_dbl(features, "lookback"))
-}
-
-# position of the last known row before each row in its series, NA if there is none.
-# The index must be sorted by series and step.
-fcst_origin_rows = function(index) {
-  last = cummax(fifelse(index$known, seq_row(index), 0L))
-  last[last == 0L | index$series[pmax(last, 1L)] != index$series] = NA_integer_
-  last
-}
-
-# rows on the grid between the unknown rows and the known rows before them, for the steps `steps(h)` wants
-# out of the steps `h` ahead that a run of unknown rows has
-fcst_padding = function(frame, index, meta, steps) {
+# rows for the steps that are missing between the unknown rows of a frame and the last known row before them
+fcst_padding = function(frame, index, meta) {
   unknown = which(!index$known)
   runs = split(unknown, index$origin[unknown])
   padding = imap(runs, function(rows, origin) {
     origin = as.integer(origin)
-    h = index$step[rows] - index$step[origin]
-    missing = setdiff(steps(h), h)
+    h = index$h[rows]
+    missing = setdiff(seq_len(max(h)), h)
     if (length(missing) == 0L) {
       return(NULL)
     }
@@ -176,37 +115,103 @@ fcst_padding = function(frame, index, meta, steps) {
     pad
   })
   padding = rbindlist(padding, use.names = TRUE)
-  if (nrow(padding) > 0L) padding
+  if (nrow(padding) == 0L) {
+    return(NULL)
+  }
+  set(padding, j = "..known", value = FALSE)
+  set(padding, j = "..req", value = NA_integer_)
+}
+
+# the rows `rows` of a task as a learner sees them, `horizon` steps ahead of the observations in the rows `history`
+fcst_learner_task = function(task, rows, history, horizon = 1L) {
+  observations = task$clone()
+  observations$row_roles$use = history
+  task = task$clone()
+  task$row_roles$use = rows
+  task$history = observations
+  task$horizon = horizon
+  task
+}
+
+# a learner or PipeOp and everything inside it, e.g. the PipeOps of a GraphLearner and the learner of an AutoTuner
+learner_parts = function(x) {
+  inner = if (inherits(x, "GraphLearner")) {
+    unname(x$graph$pipeops)
+  } else if ("learner" %chin% names(x)) {
+    list(x$learner)
+  }
+  c(list(x), unlist(map(inner, learner_parts), recursive = FALSE))
+}
+
+# the PipeOps in a learner or PipeOp that compute features from the history of a series
+history_pipeops = function(x) {
+  keep(learner_parts(x), inherits, "PipeOpFcstHistory")
+}
+
+# ids of the PipeOps in the graph that receive the output of the PipeOp `id`, directly or through other PipeOps
+pipeop_successors = function(graph, id) {
+  edges = graph$edges
+  successors = character()
+  repeat {
+    id = setdiff(edges$dst_id[edges$src_id %chin% id], successors)
+    if (length(id) == 0L) {
+      return(successors)
+    }
+    successors = c(successors, id)
+  }
+}
+
+# The training rows with complete features in all branches that a feature union of the graph joins, `NULL` for all rows.
+# Each branch only drops the rows its own features are missing for, but the branches need the same rows.
+joined_rows = function(learner, task) {
+  if (!inherits(learner, "GraphLearner")) {
+    return()
+  }
+  graph = learner$graph
+  unions = names(keep(graph$pipeops, inherits, "PipeOpFeatureUnion"))
+  joined = keep(graph$pipeops, function(po) {
+    inherits(po, "PipeOpFcstHistory") && any(unions %chin% pipeop_successors(graph, po$id))
+  })
+  if (length(joined) > 1L) {
+    Reduce(intersect, map(joined, function(po) po$clone(deep = TRUE)$train(list(task))[[1L]]$row_ids))
+  }
 }
 
 # the regression learner a forecaster fits, from what the user passed as `learner`
 fcst_regr_learner = function(learner) {
-  if (inherits(learner, "Forecaster")) {
-    error_input("Learner '%s' is already a forecaster.", learner$id)
-  }
-  if (inherits(learner, "Learner") && !inherits(learner, "GraphLearner")) {
-    return(assert_learner(learner, task_type = "regr")$clone(deep = TRUE))
-  }
-
-  learner = if (inherits(learner, "GraphLearner")) {
-    learner$clone(deep = TRUE)
-  } else {
-    GraphLearner$new(as_graph(learner, clone = TRUE), clone_graph = FALSE)
-  }
-  pipeops = learner$graph$pipeops
-  forecasters = names(keep(pipeops, inherits, "PipeOpFcstModel"))
-  if (length(forecasters) > 0L) {
-    error_input("`learner` already contains a forecaster (PipeOp %s).", str_collapse(forecasters, quote = "'"))
-  }
-  targetdiff = names(keep(pipeops, inherits, "PipeOpTargetTrafoDifference"))
-  if (length(targetdiff) > 0L) {
-    error_input(
-      "PipeOpTargetTrafoDifference inside a forecaster is not supported (found: %s): the forecaster predicts each step on its own, so the differences cannot be integrated over the forecast horizon. Wrap the graph of the forecaster with ppl(\"targettrafo\") instead.",
-      str_collapse(targetdiff, quote = "'")
-    )
-  }
+  learner = as_learner(learner, clone = TRUE)
   if (learner$task_type %nin% c("regr", "fcst")) {
     error_input("`learner` must be a regression learner, but has task type '%s'.", learner$task_type)
   }
+  parts = learner_parts(learner)
+  forecasters = keep(parts, inherits, c("Forecaster", "LearnerFcst"))
+  if (length(forecasters) > 0L) {
+    error_input(
+      "`learner` must be a regression learner, but %s already forecasts several steps ahead.",
+      str_collapse(map_chr(forecasters, "id"), quote = "'")
+    )
+  }
+  targetdiff = keep(parts, inherits, "PipeOpTargetTrafoDifference")
+  if (length(targetdiff) > 0L) {
+    error_input(
+      "PipeOpTargetTrafoDifference inside a forecaster is not supported (found: %s): the forecaster predicts each step on its own, so the differences cannot be integrated over the forecast horizon. Put the forecaster into ppl(\"targettrafo\") instead.",
+      str_collapse(map_chr(targetdiff, "id"), quote = "'")
+    )
+  }
+  walk(map(keep(parts, inherits, "GraphLearner"), "graph"), assert_trafos_after_history)
   learner
+}
+
+# the observations that a forecaster passes to the PipeOps that compute features from them are on the original scale
+assert_trafos_after_history = function(graph) {
+  trafos = names(keep(graph$pipeops, inherits, "PipeOpTargetTrafo"))
+  trafos = keep(trafos, function(id) {
+    some(graph$pipeops[pipeop_successors(graph, id)], function(po) length(history_pipeops(po)) > 0L)
+  })
+  if (length(trafos) > 0L) {
+    error_input(
+      "Target transformation %s inside a forecaster must come after the PipeOps that compute features from the history. To compute these features on the transformed scale, put the forecaster into ppl(\"targettrafo\") instead.",
+      str_collapse(trafos, quote = "'")
+    )
+  }
 }

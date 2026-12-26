@@ -115,11 +115,11 @@ test_that("splitkey subtasks only hold the history of their own series", {
   shared = data.table(id = rep(c("a", "b"), each = 6L), t = rep(1:6, 2L), y = c(1:6, 1001:1006) + 0)
   interleaved = copy(shared)[, t := c(seq(1L, 11L, 2L), seq(2L, 12L, 2L))]
   ops = list(po("fcst.lags", lags = 1L), po("fcst.rolling", window_sizes = 2L, funs = "mean"))
-  expected = list(c(NA, 1:5, NA, 1001:1005) + 0, c(NA, NA, 1.5, 2.5, 3.5, 4.5, NA, NA, 1001.5, 1002.5, 1003.5, 1004.5))
+  expected = list(c(1:5, 1001:1005) + 0, c(1.5, 2.5, 3.5, 4.5, 1001.5, 1002.5, 1003.5, 1004.5))
   for (data in list(shared, interleaved)) {
     task = as_task_fcst(data, target = "y", order = "t", key = "id")
     for (i in seq_along(ops)) {
-      out = map(po("fcst.splitkey")$train(list(task))[[1L]], function(subtask) ops[[i]]$transform(subtask))
+      out = map(po("fcst.splitkey")$train(list(task))[[1L]], function(subtask) ops[[i]]$train(list(subtask))[[1L]])
       feature = setdiff(out$a$feature_names, task$feature_names)
       expect_identical(c(out$a$data()[[feature]], out$b$data()[[feature]]), expected[[i]])
     }
@@ -134,6 +134,20 @@ test_that("splitkey subtasks only validate on their own series", {
   expect_identical(out$a$internal_valid_task$truth(), c(5, 6))
   expect_identical(out$a$internal_valid_task$col_roles$key, character())
   expect_null(out$b$internal_valid_task)
+})
+
+test_that("splitkey subtasks only use the history of the task for their own series", {
+  data = data.table(id = rep(c("a", "b"), each = 6L), t = rep(1:6, 2L), y = c(1:6, 1001:1006) + 0)
+  task = as_task_fcst(data, target = "y", order = "t", key = "id")
+  # the second series starts after the first one
+  shifted = as_task_fcst(copy(data)[id == "b", t := t + 6L], target = "y", order = "t", key = "id")
+  graph = ppl("fcst.local", graph = po("fcst.lags", lags = 1L) %>>% LearnerRegrEcho$new("y_lag_1"), key = "id")
+  for (task in list(task, shifted)) {
+    learner = recursive_forecaster(graph)$train(task, c(1:4, 7:10))
+    expect_identical(learner$predict(task, c(5:6, 11:12))$response, c(4, 4, 1004, 1004))
+    expect_identical(learner$model$history$y, c(1:4, 1001:1004) + 0)
+    expect_identical(learner$learner_model$model$fcst.lags$b$history$truth(), 1001:1004 + 0)
+  }
 })
 
 test_that("classical learners fit local models through splitkey", {

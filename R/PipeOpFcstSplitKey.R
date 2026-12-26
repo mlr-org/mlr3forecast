@@ -12,6 +12,7 @@
 #' `$state` and the task must contain exactly the same key groups at predict time.
 #'
 #' Each per-series task gets an in-memory backend holding only the rows of its series.
+#' The validation task and the `$history` of the task are split alike.
 #'
 #' @section Parameters:
 #' This PipeOp has no parameters.
@@ -93,8 +94,10 @@ PipeOpFcstSplitKey = R6Class(
       keys = self$state$keys
       groups = groups[keys, on = key_cols, nomatch = NULL]
       valid_task = task$internal_valid_task
-      # split the validation task alike, so each series validates on its own rows only
+      history = task$history
+      # split the validation task and the history alike, so each series uses its own rows only
       valid_subtasks = if (!is.null(valid_task)) private$.split(valid_task, private$.split_rows(valid_task))
+      history_subtasks = if (!is.null(history)) private$.split(history, private$.split_rows(history))
       # restrict each backend to its series, so nothing downstream can mix series once the key role is gone
       backend = task$backend
       pk = backend$primary_key
@@ -116,6 +119,7 @@ PipeOpFcstSplitKey = R6Class(
         subtask$set_col_roles(key_cols, remove_from = c("key", "feature"))
         subtask$extra_args$key = character()
         subtask$internal_valid_task = valid_subtasks[[label]]
+        subtask$history = history_subtasks[[label]]
         subtask
       })
       set_names(subtasks, groups$..label)

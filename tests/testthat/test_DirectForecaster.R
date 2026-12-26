@@ -90,7 +90,6 @@ test_that("DirectForecaster routes specific (non-contiguous) horizons by step-di
 test_that("DirectForecaster print", {
   learner = direct_fcst(lrn("regr.rpart"), lags = 1:3, horizons = 2L)
   out = capture.output(print(learner))
-  expect_match(out, "Features: fcst.lags", all = FALSE, fixed = TRUE)
   expect_match(out, "Horizons: 1 and 2", all = FALSE, fixed = TRUE)
 })
 
@@ -166,7 +165,7 @@ test_that("DirectForecaster can be tuned", {
   skip_if_not_installed("mlr3tuning")
   task = tsk("airpassengers")
   learner = direct_fcst(make_property_stub_learner(), lags = 1:3, horizons = 3L)
-  learner$param_set$set_values(shift = to_tune(0, 1))
+  learner$param_set$set_values(regr.stub.shift = to_tune(0, 1))
   at = mlr3tuning::auto_tuner(
     tuner = mlr3tuning::tnr("random_search"),
     learner = learner,
@@ -175,7 +174,7 @@ test_that("DirectForecaster can be tuned", {
     term_evals = 2L
   )
   expect_error(at$train(task), NA)
-  expect_number(at$tuning_result$shift)
+  expect_number(at$tuning_result$regr.stub.shift)
 })
 
 test_that("DirectForecaster hash covers horizons", {

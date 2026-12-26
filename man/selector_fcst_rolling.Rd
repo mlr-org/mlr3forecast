@@ -18,7 +18,7 @@ and \code{{fun}} is one of the aggregation functions supported by \link{PipeOpFc
 library(mlr3pipelines)
 task = tsk("airpassengers")
 pop = po("fcst.rolling", funs = c("mean", "sd"), window_sizes = c(3L, 12L))
-new_task = pop$transform(task)
+new_task = pop$train(list(task))[[1L]]
 selector_fcst_rolling()(new_task)
 }
 \seealso{

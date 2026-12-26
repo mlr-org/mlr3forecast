@@ -7,39 +7,45 @@
 Abstract base class for learners that turn a regression learner into a forecaster,
 such as \link{RecursiveForecaster} and \link{DirectForecaster}.
 
-A forecaster is usually not constructed directly.
-It is the learner inside the PipeOps \link{mlr_pipeops_fcst.recursive} and \link{mlr_pipeops_fcst.direct},
-which stand at the end of a graph that describes the features of the history of each series:
+A forecaster wraps a learner, which is usually a graph that computes features from the history of each series,
+e.g. with \link{mlr_pipeops_fcst.lags} and \link{mlr_pipeops_fcst.rolling}:
 
 \if{html}{\out{<div class="sourceCode r">}}\preformatted{graph = po("fcst.lags", lags = 1:12) \%>>\%
   po("fcst.rolling", window_sizes = 6L) \%>>\%
-  po("fcst.recursive", learner = lrn("regr.rpart"))
-flrn = as_learner(graph)
+  lrn("regr.rpart")
+flrn = recursive_forecaster(graph)
 }\if{html}{\out{</div>}}
 
-\code{\link[=recursive_forecaster]{recursive_forecaster()}} and \code{\link[=direct_forecaster]{direct_forecaster()}} build such a graph learner from a learner and lags.
-
-The PipeOps in front, e.g. \link{mlr_pipeops_fcst.lags} and \link{mlr_pipeops_fcst.rolling}, compute nothing themselves.
-They are handed to the forecaster when the graph is trained, see \code{\link[=fcst_descriptor]{fcst_descriptor()}},
-and the forecaster owns everything that depends on time.
-At train time it computes the history features on the training rows
-and drops the rows whose features are incomplete, i.e., the first rows of each series.
-At predict time it places the rows to predict after the observations it has stored from training,
-so that the features see the history of each series.
+The forecaster owns everything that depends on time.
+It stores the observations of the training, and places the rows to predict after them.
+With each task it passes to \code{learner}, it supplies the observations the features may use,
+see the fields \verb{$history} and \verb{$horizon} of \link{TaskFcst}.
 The subclasses differ in how they forecast more than one step ahead.
-
-The hyperparameters are those of \code{learner}.
 }
 \section{Preprocessing}{
 
-PipeOps that work row by row on the task, e.g. \link{mlr_pipeops_fcst.fourier} or date features,
-go in front of the PipeOps that describe the history features.
-PipeOps that need the history features as columns, e.g. scaling or feature selection,
-go into \code{learner}, which can be a graph:
+\code{learner} can contain any PipeOps that work on a task.
+PipeOps that need the features of the history, e.g. to scale or to select them,
+come after the PipeOps that compute them:
 
-\if{html}{\out{<div class="sourceCode r">}}\preformatted{graph = po("fcst.lags", lags = 1:12) \%>>\%
-  po("fcst.recursive", learner = po("scale") \%>>\% lrn("regr.lm"))
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{graph = po("fcst.lags", lags = 1:12) \%>>\% po("scale") \%>>\% lrn("regr.lm")
 }\if{html}{\out{</div>}}
+}
+
+\section{Tuning}{
+
+The hyperparameters are those of \code{learner}, so the features and the regression learner can be tuned together:
+
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{graph = po("fcst.lags", lags = to_tune(p_int(1, 12, trafo = seq_len))) \%>>\%
+  lrn("regr.rpart", cp = to_tune(0.001, 0.1))
+at = auto_tuner(tnr("random_search"), recursive_forecaster(graph), rsmp("fcst.cv"), term_evals = 10)
+}\if{html}{\out{</div>}}
+
+This scores forecasts over the horizon of the resampling.
+An \code{AutoTuner} can also be the \code{learner} of a forecaster.
+It then compares predictions from the observed history,
+i.e., one step ahead for a \link{RecursiveForecaster} and \code{h} steps ahead for horizon \code{h} of a \link{DirectForecaster},
+which tunes each horizon separately.
 }
 
 \section{Rows to predict}{
@@ -57,37 +63,40 @@ so they can only be predicted if \code{learner} supports missing values, e.g. by
 
 \section{Target transformations}{
 
-A target transformation that works row by row, e.g. \link{mlr_pipeops_fcst.targetscale},
-can be placed in \code{learner} with \link[mlr3pipelines:ppl]{mlr3pipelines::ppl}\code{("targettrafo")}.
-The history features are then computed on the original scale and only the learner sees the transformed target.
+A target transformation after the PipeOps that compute the features of the history,
+e.g. \link{mlr_pipeops_fcst.targetscale}, leaves these features on the original scale:
 
-For a \link{RecursiveForecaster} and a nonlinear transformation such as the log, wrap the whole graph instead.
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{graph = po("fcst.lags", lags = 1:12) \%>>\%
+  ppl("targettrafo", graph = lrn("regr.rpart"), trafo_pipeop = po("fcst.targetscale"))
+flrn = recursive_forecaster(graph)
+}\if{html}{\out{</div>}}
+
+For a \link{RecursiveForecaster} and a nonlinear transformation such as the log, put it around the forecaster instead.
 Inside \code{learner}, each prediction is transformed back before it becomes a feature of the next step,
 so the forecasts can grow without bound over the forecast horizon, e.g. those of a linear model.
 
 To compute the features on the transformed scale as well, or to use \link{mlr_pipeops_fcst.targetdiff},
-wrap the whole graph:
+put the transformation around the forecaster:
 
 \if{html}{\out{<div class="sourceCode r">}}\preformatted{flrn = as_learner(ppl("targettrafo",
-  graph = po("fcst.lags", lags = 1:12) \%>>\% po("fcst.recursive", learner = lrn("regr.rpart")),
+  graph = recursive_forecaster(lrn("regr.rpart"), lags = 1:12),
   trafo_pipeop = po("fcst.targetdiff", lag = 1L)
 ))
 }\if{html}{\out{</div>}}
-
-Pass the graph and not the graph learner, e.g. \code{recursive_forecaster(...)$graph}.
-The result is then a single graph, which keeps the parameter ids short, e.g. \code{fcst.recursive.cp},
-and internal tuning working, see \link{RecursiveForecaster}.
 }
 
-\section{Quantiles and parallel prediction}{
+\section{Model}{
 
-A graph learner has no \verb{$quantiles} and \verb{$quantile_response} fields.
-Set them on \code{learner} before it is passed to the forecaster,
-or on the forecaster in the graph, e.g. \code{flrn$graph$pipeops$fcst.recursive$learner$quantiles}.
-
-With \verb{$parallel_predict} of a graph learner, every chunk of rows is forecast on its own.
-This gives the same predictions, but a \link{RecursiveForecaster} repeats the steps before each chunk,
-which fails if the task has features apart from the order and key columns.
+The \verb{$model} is an object of class \code{"forecaster_model"}, a list with the elements:
+\itemize{
+\item \code{learners} :: \code{list()}\cr
+The \verb{$state} of each fitted learner.
+Use \verb{$learner_model} to get the fitted learners.
+\item \code{history} :: \code{\link[data.table:data.table]{data.table::data.table()}}\cr
+The rows of the training and validation data.
+\item \code{meta} :: named \code{list()}\cr
+The columns and the frequency of the training task.
+}
 }
 
 \section{Super class}{
@@ -96,15 +105,13 @@ which fails if the task has features apart from the order and key columns.
 \section{Active bindings}{
   \if{html}{\out{<div class="r6-active-bindings">}}
   \describe{
-    \item{\code{features}}{(list of \link{PipeOpFcstHistory})\cr
-The PipeOps that describe the features of the history of each series the next training computes,
-in the order they are applied.
-\link{mlr_pipeops_fcst.recursive} and \link{mlr_pipeops_fcst.direct} set this field for the duration of the training
-to the PipeOps in front of them, and error if it is already set.
-The features a trained forecaster uses are stored in its model.}
-
     \item{\code{learner}}{(\link[mlr3:Learner]{mlr3::Learner})\cr
 The untrained regression learner.
+Read-only.}
+
+    \item{\code{learner_model}}{(\link[mlr3:Learner]{mlr3::Learner})\cr
+The fitted regression learner, \code{NULL} if the forecaster is not trained.
+A forecaster with several fitted learners, e.g. \link{DirectForecaster}, returns a named list with one element each.
 Read-only.}
 
     \item{\code{native_model}}{(any)\cr
@@ -117,7 +124,8 @@ The hyperparameters of \code{learner}.}
 
     \item{\code{predict_type}}{(\code{character(1)})\cr
 Stores the currently active predict type, e.g. \code{"response"}.
-Must be an element of \verb{$predict_types}.}
+Must be an element of \verb{$predict_types}.
+Defaults to the predict type of \code{learner}.}
 
     \item{\code{quantiles}}{(\code{numeric()})\cr
 Numeric vector of probabilities to be used while predicting quantiles.}
@@ -143,7 +151,6 @@ Read-only.}
 \subsection{Public methods}{
   \itemize{
     \item \href{#method-Forecaster-initialize}{\code{Forecaster$new()}}
-    \item \href{#method-Forecaster-print}{\code{Forecaster$print()}}
     \item \href{#method-Forecaster-predict_newdata_fast}{\code{Forecaster$predict_newdata_fast()}}
     \item \href{#method-Forecaster-marshal}{\code{Forecaster$marshal()}}
     \item \href{#method-Forecaster-unmarshal}{\code{Forecaster$unmarshal()}}
@@ -162,6 +169,7 @@ Read-only.}
   <li><span class="pkg-link" data-pkg="mlr3" data-topic="Learner" data-id="help"><a href='../../mlr3/html/Learner.html#method-Learner-help'><code>mlr3::Learner$help()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="mlr3" data-topic="Learner" data-id="predict"><a href='../../mlr3/html/Learner.html#method-Learner-predict'><code>mlr3::Learner$predict()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="mlr3" data-topic="Learner" data-id="predict_newdata"><a href='../../mlr3/html/Learner.html#method-Learner-predict_newdata'><code>mlr3::Learner$predict_newdata()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="mlr3" data-topic="Learner" data-id="print"><a href='../../mlr3/html/Learner.html#method-Learner-print'><code>mlr3::Learner$print()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="mlr3" data-topic="Learner" data-id="reset"><a href='../../mlr3/html/Learner.html#method-Learner-reset'><code>mlr3::Learner$reset()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="mlr3" data-topic="Learner" data-id="train"><a href='../../mlr3/html/Learner.html#method-Learner-train'><code>mlr3::Learner$train()</code></a></span></li>
 </ul>
@@ -178,7 +186,6 @@ This is an abstract class, use \link{RecursiveForecaster} or \link{DirectForecas
   learner,
   suffix,
   id = NULL,
-  predict_type = NULL,
   exclude_properties = character(),
   man = NA_character_
 )}
@@ -188,38 +195,16 @@ This is an abstract class, use \link{RecursiveForecaster} or \link{DirectForecas
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{learner}}{(\link[mlr3:Learner]{mlr3::Learner} | \link[mlr3pipelines:Graph]{mlr3pipelines::Graph} | \link[mlr3pipelines:PipeOp]{mlr3pipelines::PipeOp})\cr
-The regression learner to fit, or a graph ending in one.
-PipeOps in the graph see the features of the history of each series as columns, see \link{Forecaster}.}
+The regression learner to fit, or a graph ending in one, e.g. to compute features from the history of each series.}
       \item{\code{suffix}}{(\code{character(1)})\cr
 Suffix of the default \code{id}.}
       \item{\code{id}}{(\code{character(1)} | \code{NULL})\cr
 Identifier for the new instance.
-Defaults to the id of the learner with the forecasting strategy as suffix, e.g. \code{"regr.rpart.recursive"}.}
-      \item{\code{predict_type}}{(\code{character(1)} | \code{NULL})\cr
-Predict type. Defaults to the predict type of \code{learner}.}
+Defaults to the id of \code{learner} with the forecasting strategy as suffix, e.g. \code{"regr.rpart.recursive"}.}
       \item{\code{exclude_properties}}{(\code{character()})\cr
 Properties of \code{learner} the forecaster does not take over.}
       \item{\code{man}}{(\code{character(1)})\cr
 String in the format \verb{[pkg]::[topic]} pointing to a manual page for this object.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Forecaster-print"></a>}}
-\if{latex}{\out{\hypertarget{method-Forecaster-print}{}}}
-\subsection{\code{Forecaster$print()}}{
-  Printer.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{Forecaster$print(...)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{...}}{(ignored).}
     }
     \if{html}{\out{</div>}}
   }

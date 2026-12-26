@@ -62,6 +62,12 @@ reorder_prediction = function(prediction, row_ids) {
   prediction
 }
 
+# replaces the row ids of a prediction, which are positions in `ids`, by the elements of `ids`
+renumber_prediction = function(prediction, ids) {
+  prediction$data = insert_named(prediction$data, list(row_ids = ids[prediction$data$row_ids]))
+  prediction
+}
+
 # the learners in `learner` that can predict quantiles, `learner` itself if it is no GraphLearner
 quantile_learners = function(learner) {
   learners = if (inherits(learner, "GraphLearner")) {

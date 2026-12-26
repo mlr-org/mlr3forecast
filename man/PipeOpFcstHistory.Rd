@@ -2,57 +2,94 @@
 % Please edit documentation in R/PipeOpFcstHistory.R
 \name{PipeOpFcstHistory}
 \alias{PipeOpFcstHistory}
-\title{Base Class for PipeOps that Describe Features of the History}
+\title{Base Class for PipeOps that Compute Features from the History of a Series}
 \description{
-Abstract base class for PipeOps that describe features computed from the history of each series,
+Abstract base class for preprocessing PipeOps that compute features from the past observations of each series,
 such as \link{mlr_pipeops_fcst.lags} and \link{mlr_pipeops_fcst.rolling}.
 
-These PipeOps compute nothing when a graph is trained or predicts.
-During training they add themselves to the \link[=fcst_descriptor]{forecast descriptor} they pass on,
-and during prediction they pass the task on unchanged.
-The PipeOp at the end of the graph, \link{mlr_pipeops_fcst.recursive} or \link{mlr_pipeops_fcst.direct},
-hands them to its forecaster, which calls \verb{$transform()} on the history of each series.
-Their output can therefore only be connected to another PipeOp of this kind or to one of these two PipeOps.
-}
-\section{Input and output channels}{
+During training, the features are computed from the rows of the task,
+and rows whose features are incomplete, e.g. the first rows of each series, are dropped.
+During prediction, they are computed from the observations of the training, which are stored in the \verb{$state}.
+The target of the rows to predict is therefore never used.
 
-One input and one output channel.
-During training, the input is a \link{TaskFcst} or a \link[=fcst_descriptor]{forecast descriptor},
-and the output is a \link[=fcst_descriptor]{forecast descriptor}.
-During prediction, the input and the output is the task.
+This is enough for features that are known for all rows to predict, e.g. lags of at least 12 to predict 12 steps.
+Other features need observations that do not exist yet, e.g. the lag 1 of the second step, which is an error.
+\code{\link[=recursive_forecaster]{recursive_forecaster()}} and \code{\link[=direct_forecaster]{direct_forecaster()}} turn a learner with such features into a forecaster,
+which supplies the observations in \code{task$history}, see \link{TaskFcst}.
+
+If several of these PipeOps are used, connect them with \verb{\%>>\%}.
+Parallel branches drop different rows, but \link[mlr3pipelines:PipeOpFeatureUnion]{mlr3pipelines::PipeOpFeatureUnion} needs the rows of its first input
+in all of them, so outside of a forecaster, the branch whose features need the most observations must come first.
+}
+\section{Input and Output Channels}{
+
+Input and output channels are inherited from \link[mlr3pipelines:PipeOpTaskPreproc]{mlr3pipelines::PipeOpTaskPreproc}.
+The task must be a \link{TaskFcst}.
+}
+
+\section{State}{
+
+The \verb{$state} is a named \code{list} with the \verb{$state} elements inherited from \link[mlr3pipelines:PipeOpTaskPreproc]{mlr3pipelines::PipeOpTaskPreproc}, and:
+\itemize{
+\item \code{history} :: \link{TaskFcst}\cr
+The observations of the training, which are the rows of the task and of its validation task,
+or \code{task$history} if it is set.
+\item \code{param_vals} :: named \code{list()}\cr
+The hyperparameter values during training.
+}
 }
 
 \section{Inheriting}{
 
-Subclasses implement two private methods:
-\itemize{
-\item \code{.transform(task)}: Returns the task with the feature columns added.
-It must keep all rows of the task, set a feature to \code{NA} where the history it needs is missing,
-and compute the features of a row only from earlier rows of its series.
-It must depend on nothing but the task and the hyperparameters, since it is called for training and prediction.
-\item \code{.lookback()}: Returns the number of steps before a row that its features reach back,
-\code{Inf} for the whole series.
-}
+Subclasses implement the private method \code{.transform_dt(dt, param_vals)}.
+\code{dt} is a \code{\link[data.table:data.table]{data.table::data.table()}} with the columns \code{series} (\code{integer()}) and \code{y} (\code{numeric()}),
+the observations of each series in chronological order.
+It has one row for each step of the task's frequency, in which \code{y} is \code{NA} if there is no observation.
+\code{param_vals} are the hyperparameter values during training.
+
+The method returns a table with one row for each row of \code{dt} and one column for each feature.
+A feature summarizes the series up to and including the row,
+and should be \code{NA} if an observation it needs is missing.
+A row of the task gets the features of the row \code{task$horizon} steps before it,
+so a feature cannot depend on the target it is used to predict.
+The names of the features are prefixed with the name of the target.
+
+If the features only depend on the most recent observations,
+the private method \code{.lookback(param_vals)} can return their number, so only these are passed to \code{.transform_dt()}.
 }
 
-\section{Super class}{
-\code{\link[mlr3pipelines:PipeOp]{mlr3pipelines::PipeOp}} -> \code{PipeOpFcstHistory}
+\examples{
+library(mlr3pipelines)
+
+# the difference between the last two observations
+PipeOpFcstDrift = R6::R6Class("PipeOpFcstDrift",
+  inherit = PipeOpFcstHistory,
+  public = list(
+    initialize = function(id = "fcst.drift", param_vals = list()) {
+      super$initialize(id = id, param_vals = param_vals)
+    }
+  ),
+  private = list(
+    .transform_dt = function(dt, param_vals) {
+      dt[, list(drift = y - data.table::shift(y)), by = "series"][, "drift"]
+    }
+  )
+)
+
+task = tsk("airpassengers")
+po = PipeOpFcstDrift$new()
+po$train(list(task))[[1L]]$head()
+
+flrn = recursive_forecaster(po("fcst.lags", lags = 1:12) \%>>\% po \%>>\% lrn("regr.featureless"))
+flrn$train(task, 1:132)$predict(task, 133:144)
 }
-\section{Active bindings}{
-  \if{html}{\out{<div class="r6-active-bindings">}}
-  \describe{
-    \item{\code{lookback}}{(\code{numeric(1)})\cr
-Number of steps before a row that its features reach back, \code{Inf} for the whole series.
-A forecaster reads it to pass on no more history than the features need.
-Read-only.}
-  }
-  \if{html}{\out{</div>}}
+\section{Super classes}{
+\code{\link[mlr3pipelines:PipeOp]{mlr3pipelines::PipeOp}} -> \code{\link[mlr3pipelines:PipeOpTaskPreproc]{mlr3pipelines::PipeOpTaskPreproc}} -> \code{PipeOpFcstHistory}
 }
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
     \item \href{#method-PipeOpFcstHistory-initialize}{\code{PipeOpFcstHistory$new()}}
-    \item \href{#method-PipeOpFcstHistory-transform}{\code{PipeOpFcstHistory$transform()}}
     \item \href{#method-PipeOpFcstHistory-clone}{\code{PipeOpFcstHistory$clone()}}
   }
 }
@@ -94,32 +131,6 @@ otherwise be set during construction. Default \code{list()}.}
 Packages required in addition to mlr3forecast and mlr3pipelines.}
     }
     \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-PipeOpFcstHistory-transform"></a>}}
-\if{latex}{\out{\hypertarget{method-PipeOpFcstHistory-transform}{}}}
-\subsection{\code{PipeOpFcstHistory$transform()}}{
-  Adds the features to a task.
-A feature is \code{NA} where the rows of the task do not contain the history it needs,
-i.e., for the first rows of each series and after a gap in the series.
-No rows are dropped.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{PipeOpFcstHistory$transform(task)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{task}}{(\link{TaskFcst})\cr
-The task with the rows to compute the features from.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    \link{TaskFcst}.
   }
 }
 

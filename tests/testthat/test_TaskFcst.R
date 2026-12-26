@@ -436,3 +436,51 @@ test_that("as.ts derives the default period from freq and accepts an explicit on
   expect_identical(stats::frequency(as.ts(task, period = 12)), 12)
   expect_error(as.ts(task, period = "year"), "requires a calendar `freq`")
 })
+
+test_that("history holds the observations that features are computed from", {
+  task = tsk("airpassengers")
+  expect_null(task$history)
+  hash = task$hash
+
+  history = task$clone()$filter(1:132)
+  task$history = history
+  expect_identical(task$history, history)
+  expect_identical(task$clone(deep = TRUE)$history, history)
+  expect_false(task$hash == hash)
+  task$history = NULL
+  expect_null(task$history)
+  expect_identical(task$hash, hash)
+
+  expect_error(
+    {
+      task$history = tsk("mtcars")
+    },
+    "fcst"
+  )
+  expect_error(
+    {
+      task$history = tsk("lynx")
+    },
+    "its history must have"
+  )
+})
+
+test_that("horizon is the number of steps ahead that the rows are forecast", {
+  task = tsk("airpassengers")
+  task$internal_valid_task = 133:144
+  expect_identical(task$horizon, 1L)
+  hash = task$hash
+
+  task$horizon = 3
+  expect_identical(task$horizon, 3L)
+  expect_identical(task$internal_valid_task$horizon, 3L)
+  expect_false(task$hash == hash)
+  task$horizon = 1L
+  expect_identical(task$hash, hash)
+  expect_error(
+    {
+      task$horizon = 0L
+    },
+    ">= 1"
+  )
+})

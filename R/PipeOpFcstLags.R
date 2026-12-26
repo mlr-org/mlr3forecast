@@ -2,24 +2,24 @@
 #' @name mlr_pipeops_fcst.lags
 #'
 #' @description
-#' Describes lagged versions of the target variable as feature columns of a forecaster.
+#' Adds lagged versions of the target variable as features.
 #'
 #' The lag `k` of a row is the target of the row `k` steps of the task's frequency earlier in the same series.
-#' It is `NA` where the task does not contain that row,
+#' It is `NA` if the task does not contain that row,
 #' i.e., for the first rows of each series and after a gap in the series.
+#' Rows with missing lags are dropped during training.
 #'
-#' This PipeOp computes nothing when a graph is trained, see [PipeOpFcstHistory].
-#' Place it in front of [mlr_pipeops_fcst.recursive] or [mlr_pipeops_fcst.direct],
-#' whose forecaster computes the lags on the history of each series and drops the incomplete rows at train time.
-#' Connecting it to any other PipeOp is an error about the incompatible type `FcstDescriptor`:
-#' PipeOps that work on the task, e.g. `po("datefeatures")`, go in front of this PipeOp,
-#' and PipeOps that need the lags as columns, e.g. `po("scale")`, go into the learner of the forecaster,
-#' see [Forecaster].
-#' To add the lags to a task yourself, call `$transform()`.
+#' During prediction, the lags are taken from the observations of the training.
+#' Lags smaller than the forecast horizon need observations that do not exist yet, which is an error.
+#' To use them, put this PipeOp into the learner of a forecaster,
+#' see [recursive_forecaster()], [direct_forecaster()], and [PipeOpFcstHistory].
 #'
 #' @section Parameters:
 #' * `lags` :: `integer()`\cr
 #'   The lags to create.
+#'
+#' @section State:
+#' See [PipeOpFcstHistory].
 #'
 #' @include PipeOpFcstHistory.R
 #' @export
@@ -27,12 +27,15 @@
 #' library(mlr3pipelines)
 #' task = tsk("airpassengers")
 #' po = po("fcst.lags", lags = 1:3)
-#' po$transform(task)$head()
+#' po$train(list(task))[[1L]]$head()
 #'
-#' # in a graph, the lags are computed by the forecaster at its end
-#' graph = po %>>% po("fcst.recursive", learner = lrn("regr.featureless"))
-#' flrn = as_learner(graph)
+#' # a forecaster supplies the observations for all steps
+#' flrn = recursive_forecaster(po %>>% lrn("regr.featureless"))
 #' flrn$train(task, 1:132)$predict(task, 133:144)
+#'
+#' # lags that are known for all rows to predict do not need one
+#' learner = as_learner(po("fcst.lags", lags = 12:24) %>>% lrn("regr.featureless"))
+#' learner$train(task, 1:132)$predict(task, 133:144)
 PipeOpFcstLags = R6Class(
   "PipeOpFcstLags",
   inherit = PipeOpFcstHistory,
@@ -59,21 +62,16 @@ PipeOpFcstLags = R6Class(
   ),
 
   private = list(
-    .lookback = function() {
-      as.integer(max(self$param_set$values$lags))
+    .lookback = function(param_vals) {
+      max(param_vals$lags)
     },
 
-    .transform = function(task) {
-      target = task$target_names
-      lags = as.integer(self$param_set$get_values(tags = "train")$lags)
-      lag_cols = sprintf("%s_lag_%i", target, lags)
-      dt = fcst_grid_data(task)
-      dt[,
-        (lag_cols) := shift(as.numeric(target), lags),
-        by = "..series",
-        env = list(target = target, lags = lags)
-      ]
-      fcst_cbind_grid(task, dt, lag_cols)
+    .transform_dt = function(dt, param_vals) {
+      lags = as.integer(param_vals$lags)
+      cols = sprintf("lag_%i", lags)
+      # the last observation of a series is the lag 1 of the next step
+      dt[, (cols) := shift(y, n), by = "series", env = list(y = "y", n = I(lags - 1L))]
+      dt[, cols, with = FALSE]
     }
   )
 )

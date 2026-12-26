@@ -106,8 +106,3 @@ assert_regular_grid = function(dt, order_cols, key_cols, freq) {
   }
   error_input(paste("Cannot extend an irregular series into the future.", hint))
 }
-
-test_future_grid = function(order, origin, step, anchor) {
-  expected = seq_order(origin, step, length(order), anchor)
-  !anyNA(expected) && all(sort(order) == expected)
-}
