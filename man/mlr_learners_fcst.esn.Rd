@@ -79,9 +79,10 @@ predictions$score()
 \dontshow{\}) # examplesIf}
 }
 \references{
-Häußer A (2026).
-\dQuote{Echo State Networks for Time Series Forecasting: Hyperparameter Sweep and Benchmarking.}
-2602.03912, \url{https://arxiv.org/abs/2602.03912}.
+Häußer A (2027).
+\dQuote{Echo state networks for time series forecasting: Hyperparameter sweep and benchmarking.}
+\emph{Applied Soft Computing}, \bold{204}, 116346.
+\doi{10.1016/j.asoc.2026.116346}.
 }
 \seealso{
 \itemize{

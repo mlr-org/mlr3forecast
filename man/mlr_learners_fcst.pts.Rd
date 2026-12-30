@@ -88,7 +88,7 @@ Cambridge University Press, Cambridge.
 \doi{10.1017/CBO9781107049994}.
 
 Durbin J, Koopman SJ (2012).
-\emph{Time Series Analysis by State Space Methods}, 2 edition.
+\emph{Time Series Analysis by State Space Methods}, 2nd edition.
 Oxford University Press, Oxford.
 \doi{10.1093/acprof:oso/9780199641178.001.0001}.
 

@@ -12,7 +12,7 @@
 #' @template learner
 #'
 #' @references
-#' `r format_bib("haeusser2026echo")`
+#' `r format_bib("haeusser2027echo")`
 #'
 #' @export
 #' @template seealso_learner

@@ -211,15 +211,16 @@ bibentries = c(
     author = "Brian D Ripley",
     title = "Pattern Recognition and Neural Networks"
   ),
-  haeusser2026echo = bibentry(
-    "misc",
-    title = "Echo State Networks for Time Series Forecasting: Hyperparameter Sweep and Benchmarking",
+  haeusser2027echo = bibentry(
+    "article",
+    title = "Echo state networks for time series forecasting: Hyperparameter sweep and benchmarking",
     author = "Alexander H\u00e4u\u00dfer",
-    year = "2026",
-    eprint = "2602.03912",
-    archivePrefix = "arXiv",
-    primaryClass = "cs.LG",
-    url = "https://arxiv.org/abs/2602.03912"
+    journal = "Applied Soft Computing",
+    volume = "204",
+    pages = "116346",
+    year = "2027",
+    doi = "10.1016/j.asoc.2026.116346",
+    publisher = "Elsevier"
   ),
   svetunkov2023smooth = bibentry(
     "misc",
@@ -457,7 +458,7 @@ bibentries = c(
     title = "Time Series Analysis by State Space Methods",
     author = "James Durbin and Siem Jan Koopman",
     year = "2012",
-    edition = "2",
+    edition = "2nd",
     publisher = "Oxford University Press",
     address = "Oxford",
     doi = "10.1093/acprof:oso/9780199641178.001.0001"
