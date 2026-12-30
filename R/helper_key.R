@@ -1,4 +1,4 @@
-# mean of `score_fn(ii, train)` over the series, where `ii` are the positions of a series in `row_ids`
+# mean of `score_fn(rows, train)` over the series, where `rows` are the positions of a series in `row_ids`
 # and `train` is its target in the training set, in chronological order
 score_series = function(task, row_ids, train_set, score_fn) {
   target = task$target_names
@@ -9,7 +9,7 @@ score_series = function(task, row_ids, train_set, score_fn) {
   }
 
   keys = task$data(rows = row_ids, cols = key_cols)
-  groups = keys[, list(..ii = list(.I)), by = c(key_cols)]
+  groups = keys[, list(..rows = list(.I)), by = c(key_cols)]
   if (!is.null(train_set)) {
     train = task$data(rows = train_set, cols = c(key_cols, target), ordered = TRUE)
     train = train[,
@@ -27,7 +27,7 @@ score_series = function(task, row_ids, train_set, score_fn) {
     groups = train[groups, on = key_cols]
   }
 
-  scores = map_dbl(seq_row(groups), function(i) score_fn(groups$..ii[[i]], groups$..train[[i]]))
+  scores = map_dbl(seq_row(groups), function(i) score_fn(groups$..rows[[i]], groups$..train[[i]]))
   mean(scores, na.rm = TRUE)
 }
 
