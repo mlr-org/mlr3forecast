@@ -152,6 +152,9 @@
   [`echos::train_esn()`](https://ahaeusser.github.io/echos/reference/train_esn.html)
   for echo state network forecasts with response and quantile
   prediction.
+- feat: New learner `fcst.mapa` wraps the Multiple Aggregation
+  Prediction Algorithm (MAPA) from `MAPA` with response and quantile
+  prediction and exogenous regressors.
 - feat: `fcst.mlp` gained the `backend` parameter to train the network
   with `torch` instead of `neuralnet`. This raises the required `nnfor`
   version to 0.10.0.
