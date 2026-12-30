@@ -148,12 +148,12 @@ LearnerFcst = R6Class(
 
     .set_context = function(model, task) {
       order_vals = task$data(cols = task$col_roles$order)[[1L]]
-      step = task$freq
+      freq = task$freq
       list(
         model = model,
         index = sort(order_vals),
-        step = step,
-        anchor = grid_anchor(order_vals, step)
+        freq = freq,
+        anchor = grid_anchor(order_vals, freq)
       )
     },
 
@@ -168,7 +168,7 @@ LearnerFcst = R6Class(
           error_input("Future rows must be passed in chronological order.")
         }
         # forecasts pair with the rows positionally, so the rows must be exactly the next h steps
-        expected = seq_order(max_index, self$model$step, length(order_vals), self$model$anchor)
+        expected = seq_order(max_index, self$model$freq, length(order_vals), self$model$anchor)
         if (anyNA(expected) || !all(order_vals == expected)) {
           error_input(
             "Future rows must form the gap-free future grid following the training data (last training index: %s).",
