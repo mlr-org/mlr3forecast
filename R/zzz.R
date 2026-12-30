@@ -5,7 +5,7 @@
 #' @import mlr3pipelines
 #' @import paradox
 #' @importFrom R6 R6Class
-#' @importFrom stats as.ts
+#' @importFrom stats as.ts na.omit
 #' @importFrom utils head tail
 #'
 #' @section Options:

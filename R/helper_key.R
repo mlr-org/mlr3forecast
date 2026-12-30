@@ -56,7 +56,7 @@ fcst_invert_state = function(task) {
 }
 
 fcst_drop_incomplete = function(dt, feat_cols, key_cols) {
-  kept = stats::na.omit(dt, cols = feat_cols)
+  kept = na.omit(dt, cols = feat_cols)
   if (nrow(kept) == 0L) {
     error_input("The series is too short for the requested lags or window sizes.")
   }
