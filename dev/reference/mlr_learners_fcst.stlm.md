@@ -372,8 +372,8 @@ print(learner$model)
 #>     ets(x, model = etsmodel, allow.multiplicative.trend = allow.multiplicative.trend, 
 #>         ...)
 #> }
-#> <bytecode: 0x55b9f18919c8>
-#> <environment: 0x55b9f1897450>
+#> <bytecode: 0x558705b81428>
+#> <environment: 0x5586f97605d8>
 #> 
 #> $lambda
 #> NULL

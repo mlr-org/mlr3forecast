@@ -139,6 +139,8 @@
 - feat: `fcst.elm` and `fcst.mlp` now use numeric, integer, and logical
   task features as exogenous regressors and gained the `xreg.lags` and
   `xreg.keep` parameters.
+- feat: `fcst.elm` and `fcst.mlp` now accept several seasonal periods in
+  `m`, e.g. `m = c(24, 168)`.
 - feat: `fcst.es` and `fcst.msarima` gained the `LASSO` and `RIDGE`
   losses together with their penalty weight `lambda`.
 - feat: New `po("fcst.targetscale")` centers and scales the target with
@@ -153,6 +155,10 @@
 - feat: `fcst.mlp` gained the `backend` parameter to train the network
   with `torch` instead of `neuralnet`. This raises the required `nnfor`
   version to 0.10.0.
+- feat: `fcst.mlp` gained the `act.fct`, `algorithm`, `learningrate`,
+  `stepmax`, and `threshold` parameters, which are passed on to the
+  backend, and `hd` accepts a function that defines a custom `torch`
+  architecture.
 - feat: `fcst.nnetar` gained the `decay`, `maxit`, `rang`, `skip`,
   `MaxNWts`, `abstol`, and `reltol` parameters, which are passed on to
   [`nnet::nnet()`](https://rdrr.io/pkg/nnet/man/nnet.html).

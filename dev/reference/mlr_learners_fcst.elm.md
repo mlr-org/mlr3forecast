@@ -45,7 +45,7 @@ or with the associated sugar function
 |                  |           |         |                        |                  |
 |------------------|-----------|---------|------------------------|------------------|
 | Id               | Type      | Default | Levels                 | Range            |
-| m                | integer   | \-      |                        | \\\[1, \infty)\\ |
+| m                | untyped   | NULL    |                        | \-               |
 | hd               | untyped   | NULL    |                        | \-               |
 | type             | character | lasso   | lasso, ridge, step, lm | \-               |
 | reps             | integer   | 20      |                        | \\\[1, \infty)\\ |

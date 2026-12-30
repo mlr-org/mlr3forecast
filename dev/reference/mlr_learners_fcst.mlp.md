@@ -45,26 +45,31 @@ or with the associated sugar function
 
 ## Parameters
 
-|                  |           |           |                     |                  |
-|------------------|-----------|-----------|---------------------|------------------|
-| Id               | Type      | Default   | Levels              | Range            |
-| m                | integer   | \-        |                     | \\\[1, \infty)\\ |
-| hd               | untyped   | NULL      |                     | \-               |
-| reps             | integer   | 20        |                     | \\\[1, \infty)\\ |
-| comb             | character | median    | median, mean, mode  | \-               |
-| lags             | untyped   | NULL      |                     | \-               |
-| keep             | untyped   | NULL      |                     | \-               |
-| difforder        | untyped   | NULL      |                     | \-               |
-| sel.lag          | logical   | TRUE      | TRUE, FALSE         | \-               |
-| allow.det.season | logical   | TRUE      | TRUE, FALSE         | \-               |
-| det.type         | character | auto      | auto, bin, trg      | \-               |
-| xreg.lags        | untyped   | NULL      |                     | \-               |
-| xreg.keep        | untyped   | NULL      |                     | \-               |
-| hd.auto.type     | character | set       | set, valid, cv, elm | \-               |
-| hd.max           | integer   | NULL      |                     | \\\[1, \infty)\\ |
-| backend          | character | neuralnet | neuralnet, torch    | \-               |
-| retrain          | logical   | FALSE     | TRUE, FALSE         | \-               |
-| period           | untyped   | NULL      |                     | \-               |
+|  |  |  |  |  |
+|----|----|----|----|----|
+| Id | Type | Default | Levels | Range |
+| m | untyped | NULL |  | \- |
+| hd | untyped | NULL |  | \- |
+| reps | integer | 20 |  | \\\[1, \infty)\\ |
+| comb | character | median | median, mean, mode | \- |
+| lags | untyped | NULL |  | \- |
+| keep | untyped | NULL |  | \- |
+| difforder | untyped | NULL |  | \- |
+| sel.lag | logical | TRUE | TRUE, FALSE | \- |
+| allow.det.season | logical | TRUE | TRUE, FALSE | \- |
+| det.type | character | auto | auto, bin, trg | \- |
+| xreg.lags | untyped | NULL |  | \- |
+| xreg.keep | untyped | NULL |  | \- |
+| hd.auto.type | character | set | set, valid, cv, elm | \- |
+| hd.max | integer | NULL |  | \\\[1, \infty)\\ |
+| backend | character | neuralnet | neuralnet, torch | \- |
+| retrain | logical | FALSE | TRUE, FALSE | \- |
+| act.fct | untyped | "logistic" |  | \- |
+| algorithm | character | rprop+ | rprop+, rprop-, rprop, backprop, sag, slr, sgd, adam, adamw, rmsprop, [...](https://rdrr.io/r/base/dots.html) | \- |
+| learningrate | numeric | NULL |  | \\\[0, \infty)\\ |
+| stepmax | integer | 100000 |  | \\\[1, \infty)\\ |
+| threshold | numeric | 0.01 |  | \\\[0, \infty)\\ |
+| period | untyped | NULL |  | \- |
 
 ## References
 
