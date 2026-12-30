@@ -308,7 +308,8 @@ columns by name rather than position.
 
   (positive [`integer()`](https://rdrr.io/r/base/integer.html) \|
   `NULL`)  
-  Vector or row indices.
+  Vector or row indices. Always refers to the complete data set, even
+  after filtering.
 
 - `cols`:
 
