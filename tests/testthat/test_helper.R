@@ -182,6 +182,20 @@ test_that("parse_freq splits a calendar step and rejects everything else", {
   expect_null(parse_freq(NULL))
 })
 
+test_that("canonical_freq stores a step in the largest unit that fits", {
+  expect_identical(canonical_freq("months"), "1 month")
+  expect_identical(canonical_freq("3 months"), "1 quarter")
+  expect_identical(canonical_freq("6 months"), "2 quarter")
+  expect_identical(canonical_freq("4 quarters"), "1 year")
+  expect_identical(canonical_freq("14 days"), "2 week")
+  expect_identical(canonical_freq("24 hours"), "1 day")
+  expect_identical(canonical_freq("3600 secs"), "1 hour")
+  expect_identical(canonical_freq("90 mins"), "90 min")
+  # local days are not a fixed number of hours, so they have no larger unit
+  expect_identical(canonical_freq("7 DSTdays"), "7 DSTday")
+  expect_identical(canonical_freq(3L), 3L)
+})
+
 test_that("calendar_months maps overflow-prone freqs and returns NA otherwise", {
   expect_identical(calendar_months("month"), 1L)
   expect_identical(calendar_months("2 month"), 2L)

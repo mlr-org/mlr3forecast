@@ -44,3 +44,11 @@ test_that("PipeOpFcstFeasts infers seasonal period from monthly order", {
   # yearly seasonal feature only appears when the monthly index yields period 12
   expect_subset("passengers_feasts_seasonal_strength_year", out$feature_names)
 })
+
+test_that("PipeOpFcstFeasts finds the yearly season of a weekly task given in days", {
+  skip_if_not_installed("feasts")
+  dt = data.table(d = seq(as.Date("2020-01-06"), by = "week", length.out = 120L), y = sin(2 * pi * 1:120 / 52))
+  task = as_task_fcst(dt, target = "y", order = "d", freq = "7 days")
+  out = po("fcst.feasts", features = list(feasts::feat_stl))$train(list(task))[[1L]]
+  expect_subset("y_feasts_seasonal_strength_year", out$feature_names)
+})

@@ -57,6 +57,17 @@ test_that("a given freq is checked against the order column", {
   expect_identical(as_task_fcst(month_end, target = "y", order = "d", freq = "month")$freq, "1 month")
 })
 
+test_that("equal steps are stored alike", {
+  steps = list(quarter = "3 months", year = "12 months", week = "7 days", day = "24 hours")
+  iwalk(steps, function(step, unit) {
+    dt = data.table(d = seq(as.Date("2020-01-01"), by = unit, length.out = 12L), y = as.numeric(1:12))
+    task = as_task_fcst(dt, target = "y", order = "d", freq = step)
+    expect_identical(task$freq, paste("1", unit))
+    expect_identical(task$freq, as_task_fcst(dt, target = "y", order = "d")$freq)
+    expect_identical(generate_newdata(task, 1L)$d, seq(dt$d[12L], by = unit, length.out = 2L)[2L])
+  })
+})
+
 test_that("freq can be set and is resolved again when the order or key columns change", {
   dt = data.table(
     d = seq(as.Date("2020-01-01"), by = "month", length.out = 24L),

@@ -11,6 +11,9 @@ unit_secs = c(
   year = 31557600
 )
 
+fixed_units = unit_secs[c("week", "day", "hour", "min", "sec")]
+month_units = c(year = 12, quarter = 3, month = 1)
+
 parse_freq = function(x) {
   if (!test_string(x, min.chars = 1L)) {
     return(NULL)
@@ -58,9 +61,7 @@ infer_freq = function(order) {
     }
   } else {
     # fixed-interval data gets exact multiples of the largest unit that divides the step
-    units = unit_secs[c("week", "day", "hour", "min", "sec")]
-    unit = names(units)[secs %% units == 0][1L]
-    sprintf("%.0f %s", secs / units[[unit]], unit)
+    in_largest_unit(secs, fixed_units)
   }
 }
 
@@ -318,12 +319,23 @@ task_resolve_freq = function(task, freq) {
   canonical_freq(freq)
 }
 
+# equal steps get the same string, e.g. "3 months" and "quarter" are both "1 quarter"
 canonical_freq = function(freq) {
   parsed = parse_freq(freq)
   if (is.null(parsed)) {
     return(freq)
   }
-  sprintf("%i %s", parsed$n, parsed$unit)
+  if (parsed$unit == "DSTday") {
+    # a local day is not a fixed number of seconds, so it has no larger unit
+    return(sprintf("%i DSTday", parsed$n))
+  }
+  months = calendar_months(freq)
+  if (is.na(months)) in_largest_unit(unit_seconds(freq), fixed_units) else in_largest_unit(months, month_units)
+}
+
+in_largest_unit = function(step, units) {
+  unit = names(units)[step %% units == 0][1L]
+  sprintf("%.0f %s", step / units[[unit]], unit)
 }
 
 unit_seconds = function(x) {

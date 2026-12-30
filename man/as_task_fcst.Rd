@@ -113,7 +113,8 @@ and a positive number for a numeric or integer order column.
 A given \code{freq} must match the order column, i.e. every observation must be a whole number of steps after the
 first observation of its series, gaps allowed, and at least two consecutive observations of a series must be one
 step apart.
-The step is stored as \code{"<n> <unit>"}, e.g. \code{"1 month"} for \code{"month"} or \code{"months"}.
+A calendar step is stored as \code{"<n> <unit>"} in the largest unit that fits, e.g. \code{"1 month"} for \code{"month"} and
+\code{"1 quarter"} for \code{"3 months"}.
 If \code{NULL} (default), the step is inferred on construction and must be the same for all series.
 For a numeric or integer order column, it is the greatest common divisor of the gaps of whole-number values,
 else the median gap, and \code{1} if no series has two observations.
