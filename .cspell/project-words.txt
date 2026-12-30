@@ -33,6 +33,7 @@ neuralnet
 newdata
 nnet
 nnetar
+nnfor
 npaths
 Petropoulos
 Proietti

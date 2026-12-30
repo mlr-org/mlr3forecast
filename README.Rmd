@@ -59,8 +59,9 @@ tuning, benchmarking, pipelines, and ensembling.
 
 At a glance, mlr3forecast provides:
 
-- **Classical forecasters** wrapping forecast, smooth, prophet, and tscount —
-  over 30 in total, from baselines (`fcst.mean`, `fcst.random_walk`) to ARIMA
+- **Classical forecasters** wrapping echos, forecast, forecTheta, MAPA, muse,
+  nnfor, prophet, Rlgt, smooth, and tscount —
+  over 40 in total, from baselines (`fcst.mean`, `fcst.random_walk`) to ARIMA
   (`fcst.auto_arima`), ETS, theta, TBATS, prophet, neural nets (`fcst.nnetar`),
   and count models (`fcst.tscount`). See `mlr_learners$keys("^fcst")` for the
   full list.
@@ -94,7 +95,7 @@ Jump to the examples for:
 ### Classical forecasters
 
 Native forecasting learners are provided by packages such as forecast, smooth,
-prophet, and tscount.
+prophet, nnfor, and tscount.
 
 ```{r, message = FALSE, dpi = 300}
 library(mlr3forecast)

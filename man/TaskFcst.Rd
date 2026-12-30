@@ -229,7 +229,8 @@ Access columns by name rather than position.
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{rows}}{(positive \code{integer()} | \code{NULL})\cr
-Vector or row indices.}
+Vector or row indices.
+Always refers to the complete data set, even after filtering.}
       \item{\code{cols}}{(\code{character()} | \code{NULL})\cr
 Vector of column names.}
       \item{\code{ordered}}{(\code{logical(1)})\cr
