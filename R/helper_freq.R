@@ -42,14 +42,7 @@ infer_freq = function(order) {
     sprintf("%.0f DSTday", secs / day)
   } else if (long && !anyNA(grid_steps(order, rep.int(1L, length(order)), "month"))) {
     # calendar-anchored data (constant day-of-month) gets calendar units
-    n_months = round(secs / unit_secs[["month"]])
-    if (n_months == 3L) {
-      "quarter"
-    } else if (n_months == 12L) {
-      "year"
-    } else {
-      sprintf("%g month", n_months)
-    }
+    in_largest_unit(round(secs / unit_secs[["month"]]), month_units)
   } else if (long && secs %% day != 0) {
     # neither calendar-anchored nor whole days, magnitude guess
     if (secs <= 31 * day) {
@@ -413,17 +406,15 @@ resolve_measure_period = function(period, task) {
 }
 
 to_tsibble_index = function(order, freq) {
-  if (!is.character(freq)) {
-    order
-  } else if (grepl("week", freq, fixed = TRUE)) {
-    tsibble::yearweek(order)
-  } else if (grepl("month", freq, fixed = TRUE)) {
-    tsibble::yearmonth(order)
-  } else if (grepl("quarter", freq, fixed = TRUE)) {
-    tsibble::yearquarter(order)
-  } else if (grepl("year", freq, fixed = TRUE) && inherits(order, c("Date", "POSIXct", "POSIXlt"))) {
-    year(order)
-  } else {
-    order
+  if (!is.character(freq) || is.numeric(order)) {
+    return(order)
   }
+  switch(
+    parse_freq(freq)$unit,
+    week = tsibble::yearweek(order),
+    month = tsibble::yearmonth(order),
+    quarter = tsibble::yearquarter(order),
+    year = year(order),
+    order
+  )
 }
