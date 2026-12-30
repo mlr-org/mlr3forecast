@@ -27,3 +27,11 @@ test_that("elm uses exogenous features", {
   pred = learner$predict(task, 61:72)
   expect_gt(cor(pred$response, dt$x[61:72]), 0.9)
 })
+
+test_that("elm accepts several seasonal periods", {
+  task = tsk("airpassengers")
+  learner = lrn("fcst.elm", m = c(12, 6), reps = 1L)$train(task, 1:132)
+  expect_equal(sort(learner$native_model$ff), c(6, 12))
+  expect_numeric(learner$predict(task, 133:144)$response, any.missing = FALSE, len = 12L)
+  expect_error(lrn("fcst.elm", m = 0), "m")
+})

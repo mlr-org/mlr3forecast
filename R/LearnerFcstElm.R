@@ -27,7 +27,13 @@ LearnerFcstElm = R6Class(
     #' Creates a new instance of this [R6][R6::R6Class] class.
     initialize = function() {
       param_set = ps(
-        m = p_int(1L, special_vals = list(NULL), tags = "train"),
+        m = p_uty(
+          default = NULL,
+          tags = "train",
+          custom_check = crate(function(x) {
+            check_numeric(x, lower = 1, finite = TRUE, any.missing = FALSE, min.len = 1L, null.ok = TRUE)
+          })
+        ),
         hd = p_uty(
           default = NULL,
           tags = "train",

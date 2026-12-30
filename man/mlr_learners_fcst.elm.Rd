@@ -40,7 +40,7 @@ lrn("fcst.elm")
 \section{Parameters}{
 \tabular{lllll}{
    Id \tab Type \tab Default \tab Levels \tab Range \cr
-   m \tab integer \tab - \tab  \tab \eqn{[1, \infty)}{[1, Inf)} \cr
+   m \tab untyped \tab NULL \tab  \tab - \cr
    hd \tab untyped \tab NULL \tab  \tab - \cr
    type \tab character \tab lasso \tab lasso, ridge, step, lm \tab - \cr
    reps \tab integer \tab 20 \tab  \tab \eqn{[1, \infty)}{[1, Inf)} \cr

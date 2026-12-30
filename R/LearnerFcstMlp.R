@@ -29,11 +29,17 @@ LearnerFcstMlp = R6Class(
     #' Creates a new instance of this [R6][R6::R6Class] class.
     initialize = function() {
       param_set = ps(
-        m = p_int(1L, special_vals = list(NULL), tags = "train"),
+        m = p_uty(
+          default = NULL,
+          tags = "train",
+          custom_check = crate(function(x) {
+            check_numeric(x, lower = 1, finite = TRUE, any.missing = FALSE, min.len = 1L, null.ok = TRUE)
+          })
+        ),
         hd = p_uty(
           default = NULL,
           tags = "train",
-          custom_check = crate(function(x) check_integerish(x, lower = 1L, null.ok = TRUE))
+          custom_check = crate(function(x) check_function(x) %check||% check_integerish(x, lower = 1L, null.ok = TRUE))
         ),
         reps = p_int(1L, default = 20L, tags = "train"),
         comb = p_fct(c("median", "mean", "mode"), default = "median", tags = "train"),
@@ -68,7 +74,21 @@ LearnerFcstMlp = R6Class(
         hd.auto.type = p_fct(c("set", "valid", "cv", "elm"), default = "set", tags = "train"),
         hd.max = p_int(1L, special_vals = list(NULL), default = NULL, tags = "train"),
         backend = p_fct(c("neuralnet", "torch"), default = "neuralnet", tags = "train"),
-        retrain = p_lgl(default = FALSE, tags = "train")
+        retrain = p_lgl(default = FALSE, tags = "train"),
+        # additional arguments to the backend
+        act.fct = p_uty(
+          default = "logistic",
+          tags = "train",
+          custom_check = crate(function(x) check_function(x) %check||% check_string(x, min.chars = 1L))
+        ),
+        algorithm = p_fct(
+          c("rprop+", "rprop-", "rprop", "backprop", "sag", "slr", "sgd", "adam", "adamw", "rmsprop", "adagrad"),
+          default = "rprop+",
+          tags = "train"
+        ),
+        learningrate = p_dbl(0, default = NULL, special_vals = list(NULL), tags = "train"),
+        stepmax = p_int(1L, default = 100000L, tags = "train"),
+        threshold = p_dbl(0, default = 0.01, tags = "train")
       )
 
       super$initialize(

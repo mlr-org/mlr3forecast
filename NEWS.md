@@ -27,10 +27,12 @@
 * feat: `fcst.croston` gained the `opt_alpha`, `opt_crit`, and `init` parameters, and `alpha` accepts separate values for demand and intervals. This requires `forecast` 9.1.0.
 * feat: New learners `fcst.dotm`, `fcst.dstm`, `fcst.otm`, `fcst.stheta`, and `fcst.stm` wrap the theta methods from `forecTheta`.
 * feat: `fcst.elm` and `fcst.mlp` now use numeric, integer, and logical task features as exogenous regressors and gained the `xreg.lags` and `xreg.keep` parameters.
+* feat: `fcst.elm` and `fcst.mlp` now accept several seasonal periods in `m`, e.g. `m = c(24, 168)`.
 * feat: `fcst.es` and `fcst.msarima` gained the `LASSO` and `RIDGE` losses together with their penalty weight `lambda`.
 * feat: New `po("fcst.targetscale")` centers and scales the target with each series' own mean and standard deviation, or median and median absolute deviation with `robust = TRUE`, so global forecasters can learn across series on different scales. Response, standard error, and quantile predictions are inverted back to the original scale.
 * feat: New learner `fcst.esn` wraps `echos::train_esn()` for echo state network forecasts with response and quantile prediction.
 * feat: `fcst.mlp` gained the `backend` parameter to train the network with `torch` instead of `neuralnet`. This raises the required `nnfor` version to 0.10.0.
+* feat: `fcst.mlp` gained the `act.fct`, `algorithm`, `learningrate`, `stepmax`, and `threshold` parameters, which are passed on to the backend, and `hd` accepts a function that defines a custom `torch` architecture.
 * feat: `fcst.nnetar` gained the `decay`, `maxit`, `rang`, `skip`, `MaxNWts`, `abstol`, and `reltol` parameters, which are passed on to `nnet::nnet()`.
 * feat: New learner `fcst.pts` wraps `muse::pts()` for Power / Trend / Seasonal (PTS) structural state-space models with response and quantile prediction and exogenous regressors.
 * feat: New learner `fcst.snaive` provides the seasonal naive forecast with the seasonal period taken from the `period` hyperparameter, which defaults to the period implied by the task's `freq`.

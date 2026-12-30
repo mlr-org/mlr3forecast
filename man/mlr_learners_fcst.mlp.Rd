@@ -42,7 +42,7 @@ lrn("fcst.mlp")
 \section{Parameters}{
 \tabular{lllll}{
    Id \tab Type \tab Default \tab Levels \tab Range \cr
-   m \tab integer \tab - \tab  \tab \eqn{[1, \infty)}{[1, Inf)} \cr
+   m \tab untyped \tab NULL \tab  \tab - \cr
    hd \tab untyped \tab NULL \tab  \tab - \cr
    reps \tab integer \tab 20 \tab  \tab \eqn{[1, \infty)}{[1, Inf)} \cr
    comb \tab character \tab median \tab median, mean, mode \tab - \cr
@@ -58,6 +58,11 @@ lrn("fcst.mlp")
    hd.max \tab integer \tab NULL \tab  \tab \eqn{[1, \infty)}{[1, Inf)} \cr
    backend \tab character \tab neuralnet \tab neuralnet, torch \tab - \cr
    retrain \tab logical \tab FALSE \tab TRUE, FALSE \tab - \cr
+   act.fct \tab untyped \tab "logistic" \tab  \tab - \cr
+   algorithm \tab character \tab rprop+ \tab rprop+, rprop-, rprop, backprop, sag, slr, sgd, adam, adamw, rmsprop, \link{...} \tab - \cr
+   learningrate \tab numeric \tab NULL \tab  \tab \eqn{[0, \infty)}{[0, Inf)} \cr
+   stepmax \tab integer \tab 100000 \tab  \tab \eqn{[1, \infty)}{[1, Inf)} \cr
+   threshold \tab numeric \tab 0.01 \tab  \tab \eqn{[0, \infty)}{[0, Inf)} \cr
    period \tab untyped \tab NULL \tab  \tab - \cr
 }
 }
