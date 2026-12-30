@@ -22,3 +22,7 @@
 #' The default is rounded to a whole number, as most seasonal models require one, e.g. `52` for weekly data.
 #' Set `period = "year"` for the exact `52.18`, e.g. for [PipeOpFcstFourier] or `fcst.tbats`.
 #' Without a calendar `freq`, the default is `1`, i.e. no seasonality.
+#'
+#' Daily data without weekends has five observations per week, so the default of `7` does not fit,
+#' and [forecast()] fails because the missing days are gaps.
+#' Use an integer order column with `period = 5` instead.

@@ -66,6 +66,10 @@ This gives e.g. \code{12} for monthly, \code{4} for quarterly, \code{7} for dail
 The default is rounded to a whole number, as most seasonal models require one, e.g. \code{52} for weekly data.
 Set \code{period = "year"} for the exact \code{52.18}, e.g. for \link{PipeOpFcstFourier} or \code{fcst.tbats}.
 Without a calendar \code{freq}, the default is \code{1}, i.e. no seasonality.
+
+Daily data without weekends has five observations per week, so the default of \code{7} does not fit,
+and \code{\link[=forecast]{forecast()}} fails because the missing days are gaps.
+Use an integer order column with \code{period = 5} instead.
 }
 
 \section{Limitations}{
