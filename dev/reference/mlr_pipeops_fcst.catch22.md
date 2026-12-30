@@ -106,60 +106,68 @@ task = tsk("airpassengers")
 po = po("fcst.catch22")
 out = po$train(list(task))[[1L]]
 out$head()
-#>    passengers passengers_catch22_DN_HistogramMode_5 passengers_catch22_DN_HistogramMode_10 passengers_catch22_CO_f1ecac passengers_catch22_CO_FirstMin_ac
-#>         <num>                                 <num>                                  <num>                        <num>                             <num>
-#> 1:        112                              -1.03778                             -0.8218858                     28.49835                                 8
-#> 2:        118                              -1.03778                             -0.8218858                     28.49835                                 8
-#> 3:        132                              -1.03778                             -0.8218858                     28.49835                                 8
-#> 4:        129                              -1.03778                             -0.8218858                     28.49835                                 8
-#> 5:        121                              -1.03778                             -0.8218858                     28.49835                                 8
-#> 6:        135                              -1.03778                             -0.8218858                     28.49835                                 8
-#>    passengers_catch22_CO_HistogramAMI_even_2_5 passengers_catch22_CO_trev_1_num passengers_catch22_MD_hrv_classic_pnn40 passengers_catch22_SB_BinaryStats_mean_longstretch1
-#>                                          <num>                            <num>                                   <num>                                               <num>
-#> 1:                                   0.7175964                     -0.002839309                               0.8951049                                                  48
-#> 2:                                   0.7175964                     -0.002839309                               0.8951049                                                  48
-#> 3:                                   0.7175964                     -0.002839309                               0.8951049                                                  48
-#> 4:                                   0.7175964                     -0.002839309                               0.8951049                                                  48
-#> 5:                                   0.7175964                     -0.002839309                               0.8951049                                                  48
-#> 6:                                   0.7175964                     -0.002839309                               0.8951049                                                  48
-#>    passengers_catch22_SB_TransitionMatrix_3ac_sumdiagcov passengers_catch22_PD_PeriodicityWang_th0_01 passengers_catch22_CO_Embed2_Dist_tau_d_expfit_meandiff
-#>                                                    <num>                                        <num>                                                   <num>
-#> 1:                                             0.1666667                                           11                                               0.6712426
-#> 2:                                             0.1666667                                           11                                               0.6712426
-#> 3:                                             0.1666667                                           11                                               0.6712426
-#> 4:                                             0.1666667                                           11                                               0.6712426
-#> 5:                                             0.1666667                                           11                                               0.6712426
-#> 6:                                             0.1666667                                           11                                               0.6712426
-#>    passengers_catch22_IN_AutoMutualInfoStats_40_gaussian_fmmi passengers_catch22_FC_LocalSimple_mean1_tauresrat passengers_catch22_DN_OutlierInclude_p_001_mdrmd
-#>                                                         <num>                                             <num>                                            <num>
-#> 1:                                                          5                                        0.03846154                                        0.7847222
-#> 2:                                                          5                                        0.03846154                                        0.7847222
-#> 3:                                                          5                                        0.03846154                                        0.7847222
-#> 4:                                                          5                                        0.03846154                                        0.7847222
-#> 5:                                                          5                                        0.03846154                                        0.7847222
-#> 6:                                                          5                                        0.03846154                                        0.7847222
-#>    passengers_catch22_DN_OutlierInclude_n_001_mdrmd passengers_catch22_SP_Summaries_welch_rect_area_5_1 passengers_catch22_SB_BinaryStats_diff_longstretch0
-#>                                               <num>                                               <num>                                               <num>
-#> 1:                                       -0.6736111                                           0.9485463                                                   5
-#> 2:                                       -0.6736111                                           0.9485463                                                   5
-#> 3:                                       -0.6736111                                           0.9485463                                                   5
-#> 4:                                       -0.6736111                                           0.9485463                                                   5
-#> 5:                                       -0.6736111                                           0.9485463                                                   5
-#> 6:                                       -0.6736111                                           0.9485463                                                   5
-#>    passengers_catch22_SB_MotifThree_quantile_hh passengers_catch22_SC_FluctAnal_2_rsrangefit_50_1_logi_prop_r1 passengers_catch22_SC_FluctAnal_2_dfa_50_1_2_logi_prop_r1
-#>                                           <num>                                                          <num>                                                     <num>
-#> 1:                                      1.50827                                                      0.7692308                                                 0.2820513
-#> 2:                                      1.50827                                                      0.7692308                                                 0.2820513
-#> 3:                                      1.50827                                                      0.7692308                                                 0.2820513
-#> 4:                                      1.50827                                                      0.7692308                                                 0.2820513
-#> 5:                                      1.50827                                                      0.7692308                                                 0.2820513
-#> 6:                                      1.50827                                                      0.7692308                                                 0.2820513
-#>    passengers_catch22_SP_Summaries_welch_rect_centroid passengers_catch22_FC_LocalSimple_mean3_stderr
-#>                                                  <num>                                          <num>
-#> 1:                                          0.02454369                                      0.4030752
-#> 2:                                          0.02454369                                      0.4030752
-#> 3:                                          0.02454369                                      0.4030752
-#> 4:                                          0.02454369                                      0.4030752
-#> 5:                                          0.02454369                                      0.4030752
-#> 6:                                          0.02454369                                      0.4030752
+#>    passengers passengers_catch22_DN_HistogramMode_5 passengers_catch22_DN_HistogramMode_10 passengers_catch22_DN_OutlierInclude_p_001_mdrmd
+#>         <num>                                 <num>                                  <num>                                            <num>
+#> 1:        112                             -1.037781                             -0.8218862                                        0.7847222
+#> 2:        118                             -1.037781                             -0.8218862                                        0.7847222
+#> 3:        132                             -1.037781                             -0.8218862                                        0.7847222
+#> 4:        129                             -1.037781                             -0.8218862                                        0.7847222
+#> 5:        121                             -1.037781                             -0.8218862                                        0.7847222
+#> 6:        135                             -1.037781                             -0.8218862                                        0.7847222
+#>    passengers_catch22_DN_OutlierInclude_n_001_mdrmd passengers_catch22_CO_FirstCrossing_acf_1e_pointOfCrossing passengers_catch22_CO_FirstMin_ac
+#>                                               <num>                                                      <num>                             <num>
+#> 1:                                       -0.6736111                                                   27.49835                                 8
+#> 2:                                       -0.6736111                                                   27.49835                                 8
+#> 3:                                       -0.6736111                                                   27.49835                                 8
+#> 4:                                       -0.6736111                                                   27.49835                                 8
+#> 5:                                       -0.6736111                                                   27.49835                                 8
+#> 6:                                       -0.6736111                                                   27.49835                                 8
+#>    passengers_catch22_SP_Summaries_fft_area_5_1 passengers_catch22_SP_Summaries_fft_wq_50 passengers_catch22_FC_LocalSimple_mean3_stde
+#>                                           <num>                                     <num>                                        <num>
+#> 1:                                    0.9490309                                0.02454369                                    0.4030752
+#> 2:                                    0.9490309                                0.02454369                                    0.4030752
+#> 3:                                    0.9490309                                0.02454369                                    0.4030752
+#> 4:                                    0.9490309                                0.02454369                                    0.4030752
+#> 5:                                    0.9490309                                0.02454369                                    0.4030752
+#> 6:                                    0.9490309                                0.02454369                                    0.4030752
+#>    passengers_catch22_FC_LocalSimple_mean1_taurat passengers_catch22_MD_pNN_pnn40 passengers_catch22_SB_BinaryStats_mean_longstretch1
+#>                                             <num>                           <num>                                               <num>
+#> 1:                                     0.03362896                       0.8951049                                                  49
+#> 2:                                     0.03362896                       0.8951049                                                  49
+#> 3:                                     0.03362896                       0.8951049                                                  49
+#> 4:                                     0.03362896                       0.8951049                                                  49
+#> 5:                                     0.03362896                       0.8951049                                                  49
+#> 6:                                     0.03362896                       0.8951049                                                  49
+#>    passengers_catch22_SB_BinaryStats_diff_longstretch0 passengers_catch22_SB_MotifThree_quantile_hh passengers_catch22_CO_HistogramAMI_even_5bin_ami2
+#>                                                  <num>                                        <num>                                             <num>
+#> 1:                                                   4                                     1.515263                                          0.657806
+#> 2:                                                   4                                     1.515263                                          0.657806
+#> 3:                                                   4                                     1.515263                                          0.657806
+#> 4:                                                   4                                     1.515263                                          0.657806
+#> 5:                                                   4                                     1.515263                                          0.657806
+#> 6:                                                   4                                     1.515263                                          0.657806
+#>    passengers_catch22_CO_trev_1_num passengers_catch22_IN_AutoMutualInfoStats_40_gaussian_fmmi passengers_catch22_SB_TransitionMatrix_quantile_3_ac_sumdiagcov
+#>                               <num>                                                      <num>                                                           <num>
+#> 1:                     -0.002839309                                                          6                                                      0.05799114
+#> 2:                     -0.002839309                                                          6                                                      0.05799114
+#> 3:                     -0.002839309                                                          6                                                      0.05799114
+#> 4:                     -0.002839309                                                          6                                                      0.05799114
+#> 5:                     -0.002839309                                                          6                                                      0.05799114
+#> 6:                     -0.002839309                                                          6                                                      0.05799114
+#>    passengers_catch22_PD_PeriodicityWang_th0_01 passengers_catch22_CO_Embed2_Dist_tau_d_expfit_meandiff passengers_catch22_SC_FluctAnal_2_rsrangefit_50_1_logi_prop_r1
+#>                                           <num>                                                   <num>                                                          <num>
+#> 1:                                           12                                               0.3670248                                                      0.7179487
+#> 2:                                           12                                               0.3670248                                                      0.7179487
+#> 3:                                           12                                               0.3670248                                                      0.7179487
+#> 4:                                           12                                               0.3670248                                                      0.7179487
+#> 5:                                           12                                               0.3670248                                                      0.7179487
+#> 6:                                           12                                               0.3670248                                                      0.7179487
+#>    passengers_catch22_SC_FluctAnal_2_dfa_50_1_2_logi_prop_r1
+#>                                                        <num>
+#> 1:                                                       0.6
+#> 2:                                                       0.6
+#> 3:                                                       0.6
+#> 4:                                                       0.6
+#> 5:                                                       0.6
+#> 6:                                                       0.6
 ```

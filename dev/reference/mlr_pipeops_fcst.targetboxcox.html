@@ -112,6 +112,7 @@ Default <code>2</code>.</p></li>
 It is set by the <code>period</code> hyperparameter, in observations per cycle.
 Either a number of at least 1 such as <code>12</code>, where 1 means no seasonality,
 or a cycle name resolved against the task's <code>freq</code> such as <code>"year"</code> or <code>"week"</code>.
+A cycle shorter than one step, e.g. <code>"week"</code> for monthly data, is an error.
 The cycle names a calendar <code>freq</code> implies and the periods they resolve to are:</p><table class="table table"><tr><td><code>freq</code></td><td><code>"hour"</code></td><td><code>"day"</code></td><td><code>"week"</code></td><td><code>"year"</code></td></tr><tr><td><code>"min"</code></td><td>60</td><td>1440</td><td>10080</td><td>525960</td></tr><tr><td><code>"hour"</code></td><td></td><td>24</td><td>168</td><td>8766</td></tr><tr><td><code>"day"</code></td><td></td><td></td><td>7</td><td>365.25</td></tr><tr><td><code>"week"</code></td><td></td><td></td><td></td><td>52.18</td></tr><tr><td><code>"month"</code></td><td></td><td></td><td></td><td>12</td></tr><tr><td><code>"quarter"</code></td><td></td><td></td><td></td><td>4</td></tr></table><p>A multiple of a unit divides the period, e.g. <code>"30 min"</code> resolves <code>"day"</code> to <code>48</code>.
 If <code>period</code> is <code>NULL</code> (default), it is the day for sub-daily data (the hour below a minute), the week for daily
 data, and the year for longer steps, skipping a cycle of fewer than four observations for the next longer one.
@@ -119,6 +120,9 @@ This gives e.g. <code>12</code> for monthly, <code>4</code> for quarterly, <code
 The default is rounded to a whole number, as most seasonal models require one, e.g. <code>52</code> for weekly data.
 Set <code>period = "year"</code> for the exact <code>52.18</code>, e.g. for <a href="mlr_pipeops_fcst.fourier.html">PipeOpFcstFourier</a> or <code>fcst.tbats</code>.
 Without a calendar <code>freq</code>, the default is <code>1</code>, i.e. no seasonality.</p>
+<p>Daily data without weekends has five observations per week, so the default of <code>7</code> does not fit,
+and <code><a href="https://generics.r-lib.org/reference/forecast.html" class="external-link">forecast()</a></code> fails because the missing days are gaps.
+Use an integer order column with <code>period = 5</code> instead.</p>
     </div>
     <div class="section level2">
     <h2 id="limitations">Limitations<a class="anchor" aria-label="anchor" href="#limitations"></a></h2>

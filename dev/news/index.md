@@ -78,7 +78,9 @@
   task’s `freq`.
 - feat: `period` hyperparameters accept a cycle name resolved against
   `freq`, e.g. `period = "year"` on hourly data means `8766`, and reject
-  values below 1, as a period of 1 means no seasonality.
+  unknown names and values below 1, as a period of 1 means no
+  seasonality. This includes a cycle shorter than one step,
+  e.g. `period = "week"` on monthly data.
 - feat: [`as_task()`](https://mlr3.mlr-org.com/reference/as_task.html)
   now converts objects returned by
   [`read_tsf()`](https://mlr3forecast.mlr-org.com/dev/reference/read_tsf.md)
@@ -86,8 +88,9 @@
 - feat: `TaskFcst$freq` can be set, checked against the order column, or
   set to `NULL` to infer it, and it is resolved again when the order or
   key columns change instead of keeping the step of the old columns. A
-  calendar step is stored as `"<n> <unit>"`, e.g. `"1 month"` for
-  `freq = "month"`, so equal steps compare equal.
+  calendar step is stored as `"<n> <unit>"` in the largest unit that
+  fits, e.g. `"1 month"` for `freq = "month"` and `"1 quarter"` for
+  `freq = "3 months"`, so equal steps compare equal.
 - feat:
   [`as_task_fcst()`](https://mlr3forecast.mlr-org.com/dev/reference/as_task_fcst.md)
   and `TaskFcst$new()` check a given `freq` against the order column and
@@ -500,6 +503,10 @@
 - perf: `DirectForecaster` now stores one trained graph state per
   horizon instead of a full `GraphLearner`, which makes trained models
   about three times smaller.
+- perf:
+  [`generate_newdata()`](https://mlr3forecast.mlr-org.com/dev/reference/generate_newdata.md)
+  checks all series of a keyed task at once, which makes it about seven
+  times faster for 10,000 monthly series.
 - perf:
   [`read_tsf()`](https://mlr3forecast.mlr-org.com/dev/reference/read_tsf.md)
   builds calendar date indices arithmetically instead of through

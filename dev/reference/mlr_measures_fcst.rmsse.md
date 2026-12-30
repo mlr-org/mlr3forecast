@@ -18,8 +18,9 @@ naive benchmark, rounded to the nearest positive integer.
 The seasonal period is not stored in the task. It is set by the `period`
 hyperparameter, in observations per cycle. Either a number of at least 1
 such as `12`, where 1 means no seasonality, or a cycle name resolved
-against the task's `freq` such as `"year"` or `"week"`. The cycle names
-a calendar `freq` implies and the periods they resolve to are:
+against the task's `freq` such as `"year"` or `"week"`. A cycle shorter
+than one step, e.g. `"week"` for monthly data, is an error. The cycle
+names a calendar `freq` implies and the periods they resolve to are:
 
 |             |          |         |          |          |
 |-------------|----------|---------|----------|----------|
@@ -43,6 +44,12 @@ seasonal models require one, e.g. `52` for weekly data. Set
 [PipeOpFcstFourier](https://mlr3forecast.mlr-org.com/dev/reference/mlr_pipeops_fcst.fourier.md)
 or `fcst.tbats`. Without a calendar `freq`, the default is `1`, i.e. no
 seasonality.
+
+Daily data without weekends has five observations per week, so the
+default of `7` does not fit, and
+[`forecast()`](https://generics.r-lib.org/reference/forecast.html) fails
+because the missing days are gaps. Use an integer order column with
+`period = 5` instead.
 
 ## Dictionary
 
