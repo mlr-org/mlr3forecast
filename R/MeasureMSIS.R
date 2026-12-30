@@ -72,9 +72,9 @@ MeasureMSIS = R6Class(
       ut = bounds$upper
       interval_score = (ut - lt) + (2 / alpha) * (pmax(lt - truth, 0) + pmax(truth - ut, 0))
 
-      score_series(task, prediction$row_ids, train_set = train_set, function(rows, train) {
+      score_series(task, prediction$row_ids, train_set, function(ii, train) {
         scale = mean(abs(diff(train, lag = period)), na.rm = TRUE)
-        mean(interval_score[rows], na.rm = TRUE) / scale
+        mean(interval_score[ii], na.rm = TRUE) / scale
       })
     }
   )

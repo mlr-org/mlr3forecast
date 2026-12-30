@@ -291,7 +291,7 @@ test_that("keyed scoring averages the scores of the single series", {
     pred = PredictionRegr$new(row_ids = test, truth = data$y[test], response = data$pred[test])
     pred$score(measures, task = task, train_set = which(data$t <= 20L))
   }
-  expect_equal(score(dt, "id"), Reduce(`+`, map(split(dt, by = "id"), score)) / 3, tolerance = 1e-12)
+  expect_equal(score(dt, "id"), rowMeans(map_bc(split(dt, by = "id"), score)), tolerance = 1e-12)
 })
 
 test_that("measures that do not use the training set score series absent from it", {

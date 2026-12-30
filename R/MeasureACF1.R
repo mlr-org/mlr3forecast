@@ -35,11 +35,11 @@ MeasureACF1 = R6Class(
     .score = function(prediction, task, ...) {
       o = chrono_order(prediction, task)
       resid = prediction$truth[o] - prediction$response[o]
-      score_series(task, prediction$row_ids[o], function(rows, ...) {
-        if (length(rows) <= 1L) {
+      score_series(task, prediction$row_ids[o], train_set = NULL, function(ii, ...) {
+        if (length(ii) <= 1L) {
           return(NA_real_)
         }
-        stats::acf(resid[rows], plot = FALSE, lag.max = 1L, na.action = stats::na.pass)$acf[2L, 1L, 1L]
+        stats::acf(resid[ii], plot = FALSE, lag.max = 1L, na.action = stats::na.pass)$acf[2L, 1L, 1L]
       })
     }
   )

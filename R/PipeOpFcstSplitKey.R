@@ -67,11 +67,11 @@ PipeOpFcstSplitKey = R6Class(
       keys = self$state$keys
       key_cols = task$col_roles$key
       assert_seen_keys(keys, groups, key_cols)
-      missing = keys[!groups, on = key_cols]
-      if (nrow(missing) > 0L) {
+      absent = keys[!groups, on = key_cols]
+      if (nrow(absent) > 0L) {
         error_input(
           "Task is missing key group(s) seen during training: %s.",
-          str_collapse(key_labels(missing, key_cols), quote = "'")
+          str_collapse(key_labels(absent, key_cols), quote = "'")
         )
       }
       list(as.Multiplicity(private$.split(task, groups)))

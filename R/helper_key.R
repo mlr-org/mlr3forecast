@@ -1,6 +1,6 @@
-# mean of `score_fn(rows, train)` over the series, where `rows` are the positions of a series in `row_ids`
+# mean of `score_fn(ii, train)` over the series, where `ii` are the positions of a series in `row_ids`
 # and `train` is its target in the training set, in chronological order
-score_series = function(task, row_ids, score_fn, train_set = NULL) {
+score_series = function(task, row_ids, train_set, score_fn) {
   target = task$target_names
   key_cols = task$col_roles$key
   if (length(key_cols) == 0L) {
@@ -8,21 +8,26 @@ score_series = function(task, row_ids, score_fn, train_set = NULL) {
     return(score_fn(seq_along(row_ids), train))
   }
 
-  groups = task$data(rows = row_ids, cols = key_cols)[, list(..rows = list(.I)), by = c(key_cols)]
+  keys = task$data(rows = row_ids, cols = key_cols)
+  groups = keys[, list(..ii = list(.I)), by = c(key_cols)]
   if (!is.null(train_set)) {
     train = task$data(rows = train_set, cols = c(key_cols, target), ordered = TRUE)
-    train = train[, list(..train = list(.SD[[1L]])), by = c(key_cols), .SDcols = target]
-    missing = groups[!train, on = key_cols]
-    if (nrow(missing) > 0L) {
+    train = train[,
+      list(..train = list(target)),
+      by = key_cols,
+      env = list(target = target, key_cols = I(key_cols))
+    ]
+    unseen = groups[!train, on = key_cols]
+    if (nrow(unseen) > 0L) {
       error_input(
         "Key group(s) %s have no observations in the training set.",
-        str_collapse(key_labels(missing, key_cols), quote = "'")
+        str_collapse(key_labels(unseen, key_cols), quote = "'")
       )
     }
     groups = train[groups, on = key_cols]
   }
 
-  scores = map_dbl(seq_row(groups), function(i) score_fn(groups$..rows[[i]], groups$..train[[i]]))
+  scores = map_dbl(seq_row(groups), function(i) score_fn(groups$..ii[[i]], groups$..train[[i]]))
   mean(scores, na.rm = TRUE)
 }
 

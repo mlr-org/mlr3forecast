@@ -180,11 +180,11 @@ score_directions = function(prediction, task, score_fn) {
   o = chrono_order(prediction, task)
   truth = prediction$truth[o]
   response = prediction$response[o]
-  score_series(task, prediction$row_ids[o], function(rows, ...) {
-    y = truth[rows]
+  score_series(task, prediction$row_ids[o], train_set = NULL, function(ii, ...) {
+    y = truth[ii]
     previous = y[-length(y)]
     change = diff(y)
-    correct = sign(change) == sign(response[rows][-1L] - previous)
+    correct = sign(change) == sign(response[ii][-1L] - previous)
     score_fn(correct, change, previous)
   })
 }

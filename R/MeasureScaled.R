@@ -53,9 +53,9 @@ MeasureMASE = R6Class(
     .score = function(prediction, task, train_set, ...) {
       period = resolve_measure_period(self$param_set$get_values()$period, task)
       resid = prediction$truth - prediction$response
-      score_series(task, prediction$row_ids, train_set = train_set, function(rows, train) {
+      score_series(task, prediction$row_ids, train_set, function(ii, train) {
         scale = mean(abs(diff(train, lag = period)), na.rm = TRUE)
-        mean(abs(resid[rows] / scale), na.rm = TRUE)
+        mean(abs(resid[ii] / scale), na.rm = TRUE)
       })
     }
   )
@@ -117,9 +117,9 @@ MeasureRMSSE = R6Class(
     .score = function(prediction, task, train_set, ...) {
       period = resolve_measure_period(self$param_set$get_values()$period, task)
       resid = prediction$truth - prediction$response
-      score_series(task, prediction$row_ids, train_set = train_set, function(rows, train) {
+      score_series(task, prediction$row_ids, train_set, function(ii, train) {
         scale = mean(diff(train, lag = period)^2, na.rm = TRUE)
-        sqrt(mean(resid[rows]^2 / scale, na.rm = TRUE))
+        sqrt(mean(resid[ii]^2 / scale, na.rm = TRUE))
       })
     }
   )
