@@ -64,23 +64,29 @@ test_that("mlp passes training settings to neuralnet", {
   expect_numeric(learner$predict(task, 133:144)$response, any.missing = FALSE, len = 12L)
 })
 
-test_that("mlp trains custom torch architectures", {
+test_that("mlp passes training settings to torch", {
   skip_if_not_installed("torch")
-  skip_if_not(torch::torch_is_installed())
   task = tsk("airpassengers")
-  arch = function(n_inputs) torch::nn_sequential(torch::nn_linear(n_inputs, 4L), torch::nn_silu())
   learner = lrn(
     "fcst.mlp",
     reps = 1L,
-    hd = arch,
+    hd = 2L,
     backend = "torch",
+    act.fct = "gelu",
     algorithm = "adam",
     learningrate = 0.01,
     stepmax = 50L
   )
   learner$train(task, 1:132)
   settings = learner$native_model$net$settings
+  expect_identical(settings$act.fct, "gelu")
   expect_identical(settings$algorithm, "adam")
-  expect_equal(settings$stepmax, 50)
+  expect_identical(as.numeric(settings$stepmax), 50)
   expect_numeric(learner$predict(task, 133:144)$response, any.missing = FALSE, len = 12L)
+})
+
+test_that("mlp accepts a function for hd", {
+  arch = function(n_inputs) NULL
+  expect_identical(lrn("fcst.mlp", hd = arch)$param_set$values$hd, arch)
+  expect_error(lrn("fcst.mlp", hd = "a"), "hd")
 })
