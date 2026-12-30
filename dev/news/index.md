@@ -413,6 +413,10 @@
   [`generate_newdata()`](https://mlr3forecast.mlr-org.com/dev/reference/generate_newdata.md)
   keeps an integer time index integer instead of sometimes returning
   doubles.
+- fix: `msr("fcst.acf1")`, `msr("fcst.mda")`, `msr("fcst.mdpv")`, and
+  `msr("fcst.mdv")` now score series without observations in the
+  training set, which they do not use. Previously, they raised an input
+  error.
 - fix: `msr("fcst.coverage")`, `msr("fcst.msis")`, and
   `msr("fcst.winkler")` no longer fail for an `alpha` like `0.14`, whose
   bound `1 - alpha / 2` misses the predicted quantile by floating point
@@ -507,6 +511,10 @@
   [`generate_newdata()`](https://mlr3forecast.mlr-org.com/dev/reference/generate_newdata.md)
   checks all series of a keyed task at once, which makes it about seven
   times faster for 10,000 monthly series.
+- perf: `msr("fcst.acf1")`, `msr("fcst.mase")`, `msr("fcst.mda")`,
+  `msr("fcst.mdpv")`, `msr("fcst.mdv")`, `msr("fcst.msis")`, and
+  `msr("fcst.rmsse")` look up all series of a keyed task at once, which
+  makes `msr("fcst.mase")` about 300 times faster for 4,000 series.
 - perf:
   [`read_tsf()`](https://mlr3forecast.mlr-org.com/dev/reference/read_tsf.md)
   builds calendar date indices arithmetically instead of through
