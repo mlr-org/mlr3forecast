@@ -67,8 +67,15 @@ assert_freq = makeAssertionFunction(check_freq)
 
 check_period = function(x, multiple = FALSE) {
   max_len = if (multiple) NULL else 1L
-  if (is.null(x) || test_character(x, min.len = 1L, max.len = max_len, any.missing = FALSE)) {
+  if (is.null(x)) {
     return(TRUE)
+  }
+  if (test_character(x, min.len = 1L, max.len = max_len, any.missing = FALSE)) {
+    unknown = x[is.na(map_dbl(x, unit_seconds))]
+    if (length(unknown) == 0L) {
+      return(TRUE)
+    }
+    return(sprintf("Unknown cycle name %s, must be e.g. 'year', 'week' or '2 day'", str_collapse(unknown, quote = "'")))
   }
   if (test_numeric(x, min.len = 1L, max.len = max_len, any.missing = FALSE, finite = TRUE) && all(x >= 1)) {
     return(TRUE)

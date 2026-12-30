@@ -155,6 +155,9 @@ test_that("resolve_period counts steps per named cycle and passes numerics throu
   expect_error(resolve_period("year", 1L), "requires a calendar `freq`")
   expect_error(resolve_period("fortnight", "day"), "Unknown `period`")
   expect_error(resolve_period("", "day"), "Unknown `period`")
+  # a cycle of one step has no seasonality, a shorter one is not observed at all
+  expect_identical(resolve_period("year", "year"), 1)
+  expect_error(resolve_period(c("week", "year"), "month"), "'week' is shorter than")
 })
 
 test_that("resolve_measure_period returns an integer lag", {
@@ -168,6 +171,7 @@ test_that("resolve_measure_period returns an integer lag", {
   expect_identical(resolve_measure_period(7L, weekly), 7L)
   expect_identical(resolve_measure_period(NULL, tsk("airpassengers")), 12L)
   expect_identical(resolve_measure_period("year", tsk("airpassengers")), 12L)
+  expect_error(resolve_measure_period("week", tsk("airpassengers")), "is shorter than")
 })
 
 test_that("parse_freq splits a calendar step and rejects everything else", {

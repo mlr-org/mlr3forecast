@@ -3,6 +3,7 @@
 #' It is set by the `period` hyperparameter, in observations per cycle.
 #' Either a number of at least 1 such as `12`, where 1 means no seasonality,
 #' or a cycle name resolved against the task's `freq` such as `"year"` or `"week"`.
+#' A cycle shorter than one step, e.g. `"week"` for monthly data, is an error.
 #' The cycle names a calendar `freq` implies and the periods they resolve to are:
 #'
 #' | `freq`      | `"hour"` | `"day"` | `"week"` | `"year"` |

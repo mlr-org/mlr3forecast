@@ -62,4 +62,8 @@ test_that("check_period accepts a single period unless multiple are allowed", {
   expect_string(check_period(0.5), pattern = "at least 1")
   expect_true(check_period(1))
   expect_true(check_period(52.18))
+  expect_true(check_period("2 days"))
+  expect_string(check_period("yaer"), pattern = "Unknown cycle name 'yaer'")
+  expect_string(check_period(""), pattern = "Unknown cycle name")
+  expect_string(check_period(c("week", "yaer"), multiple = TRUE), pattern = "Unknown cycle name 'yaer'")
 })

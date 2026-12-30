@@ -146,6 +146,8 @@ test_that("the period hyperparameter sets the frequency of the ts", {
   expect_identical(stats::frequency(lrn("fcst.ets", period = 4)$train(task)$native_model$x), 4)
   # a cycle name resolves against the task's freq
   expect_identical(stats::frequency(lrn("fcst.ets", period = "year")$train(task)$native_model$x), 12)
+  expect_error(lrn("fcst.ets", period = "yaer"), "Unknown cycle name")
+  expect_error(lrn("fcst.ets", period = "week")$train(task), "is shorter than", class = "Mlr3ErrorInput")
   # `period` is consumed here, never forwarded to the wrapped function
   expect_false("period" %in% names(lrn("fcst.ets", period = 4)$param_set$get_values(tags = "predict")))
 })

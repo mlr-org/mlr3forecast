@@ -391,6 +391,17 @@ resolve_period = function(period, freq) {
       str_collapse(period[is.na(cycles)], quote = "'")
     )
   }
+  short = cycles < step
+  if (any(short)) {
+    error_input(
+      paste0(
+        "`period` %s is shorter than one step of the task's `freq` (%s). ",
+        "Set a longer cycle, or `period = 1` for no seasonality."
+      ),
+      str_collapse(period[short], quote = "'"),
+      freq
+    )
+  }
   cycles / step
 }
 
