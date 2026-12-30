@@ -2,10 +2,11 @@ quantiles_to_levels = function(x) {
   sort(unique(round(abs(1 - 2 * x) * 100, 6)))
 }
 
-interval_bounds = function(quantiles, probs, alpha) {
+interval_bounds = function(quantiles, alpha) {
   if (alpha <= 0 || alpha >= 1) {
     error_config("`alpha` must lie strictly between 0 and 1, but is %s.", alpha)
   }
+  probs = attr(quantiles, "probs")
   index = function(p) {
     i = which(abs(probs - p) < sqrt(.Machine$double.eps))
     if (length(i) != 1L) {
@@ -14,6 +15,15 @@ interval_bounds = function(quantiles, probs, alpha) {
     i
   }
   list(lower = quantiles[, index(alpha / 2)], upper = quantiles[, index(1 - alpha / 2)])
+}
+
+# interval (Winkler) score of each observation for the central 1 - alpha interval
+interval_score = function(prediction, alpha) {
+  bounds = interval_bounds(prediction$data$quantiles, alpha)
+  truth = prediction$truth
+  lower = bounds$lower
+  upper = bounds$upper
+  (upper - lower) + (2 / alpha) * (pmax(lower - truth, 0) + pmax(truth - upper, 0))
 }
 
 strsplit1 = function(x, pattern) {

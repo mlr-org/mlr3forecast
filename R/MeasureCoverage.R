@@ -46,9 +46,7 @@ MeasureCoverage = R6Class(
   private = list(
     .score = function(prediction, ...) {
       alpha = self$param_set$get_values()$alpha
-      quantiles = prediction$data$quantiles
-      bounds = interval_bounds(quantiles, attr(quantiles, "probs"), alpha)
-
+      bounds = interval_bounds(prediction$data$quantiles, alpha)
       truth = prediction$truth
       mean(truth >= bounds$lower & truth <= bounds$upper, na.rm = TRUE)
     }

@@ -54,16 +54,7 @@ MeasureWinkler = R6Class(
   private = list(
     .score = function(prediction, ...) {
       alpha = self$param_set$get_values()$alpha
-      quantiles = prediction$data$quantiles
-      bounds = interval_bounds(quantiles, attr(quantiles, "probs"), alpha)
-
-      truth = prediction$truth
-      lt = bounds$lower
-      ut = bounds$upper
-
-      width = ut - lt
-      score = width + (2 / alpha) * (pmax(lt - truth, 0) + pmax(truth - ut, 0))
-      mean(score, na.rm = TRUE)
+      mean(interval_score(prediction, alpha), na.rm = TRUE)
     }
   )
 )
