@@ -372,8 +372,8 @@ print(learner$model)
 #>     ets(x, model = etsmodel, allow.multiplicative.trend = allow.multiplicative.trend, 
 #>         ...)
 #> }
-#> <bytecode: 0x563b71b78df0>
-#> <environment: 0x563b72a8d3a8>
+#> <bytecode: 0x55dce18e7138>
+#> <environment: 0x55dcec8d2230>
 #> 
 #> $lambda
 #> NULL
@@ -430,7 +430,7 @@ print(learner$model)
 #> [79] "1955-07-01" "1955-08-01" "1955-09-01" "1955-10-01" "1955-11-01" "1955-12-01" "1956-01-01" "1956-02-01" "1956-03-01" "1956-04-01" "1956-05-01" "1956-06-01" "1956-07-01"
 #> [92] "1956-08-01" "1956-09-01" "1956-10-01" "1956-11-01" "1956-12-01"
 #> 
-#> $step
+#> $freq
 #> [1] "1 month"
 #> 
 #> $anchor

@@ -230,7 +230,7 @@ learner$train(task, row_ids = ids$train)
 # Print the model
 print(learner$model)
 #> $model
-#> Time elapsed: 0.02 seconds
+#> Time elapsed: 0.01 seconds
 #> Model estimated using sma() function: SMA(1)
 #> With backcasting initialisation
 #> Distribution assumed in the model: Normal
@@ -256,7 +256,7 @@ print(learner$model)
 #> [79] "1955-07-01" "1955-08-01" "1955-09-01" "1955-10-01" "1955-11-01" "1955-12-01" "1956-01-01" "1956-02-01" "1956-03-01" "1956-04-01" "1956-05-01" "1956-06-01" "1956-07-01"
 #> [92] "1956-08-01" "1956-09-01" "1956-10-01" "1956-11-01" "1956-12-01"
 #> 
-#> $step
+#> $freq
 #> [1] "1 month"
 #> 
 #> $anchor
