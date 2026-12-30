@@ -94,6 +94,7 @@
 * fix: `fcst.tslm` now errors on a target or features named `trend` or `season` unless `formula` is set, instead of silently confusing them with its built-in terms.
 * fix: `forecast()` now raises an input error naming the missing features if `newdata` does not supply every feature of `task`, instead of failing on an assertion inside `$predict_newdata()`.
 * fix: `generate_newdata()` keeps an integer time index integer instead of sometimes returning doubles.
+* fix: `msr("fcst.acf1")`, `msr("fcst.mda")`, `msr("fcst.mdpv")`, and `msr("fcst.mdv")` now score series without observations in the training set, which they do not use. Previously, they raised an input error.
 * fix: `msr("fcst.coverage")`, `msr("fcst.msis")`, and `msr("fcst.winkler")` no longer fail for an `alpha` like `0.14`, whose bound `1 - alpha / 2` misses the predicted quantile by floating point error, and reject `alpha` of 0 or 1.
 * fix: `msr("fcst.wape")` now ignores rows with a missing prediction in the denominator too, which previously understated the error.
 * fix: `po("fcst.fourier")` now computes its terms from the timestamps instead of the row positions, so the seasonal phase no longer shifts at predict time or between series.
@@ -119,6 +120,7 @@
 * fix: `TaskFcst` now errors if the order column role is removed.
 * perf: `DirectForecaster` now stores one trained graph state per horizon instead of a full `GraphLearner`, which makes trained models about three times smaller.
 * perf: `generate_newdata()` checks all series of a keyed task at once, which makes it about seven times faster for 10,000 monthly series.
+* perf: `msr("fcst.acf1")`, `msr("fcst.mase")`, `msr("fcst.mda")`, `msr("fcst.mdpv")`, `msr("fcst.mdv")`, `msr("fcst.msis")`, and `msr("fcst.rmsse")` look up all series of a keyed task at once, which makes `msr("fcst.mase")` about 300 times faster for 4,000 series.
 * perf: `read_tsf()` builds calendar date indices arithmetically instead of through `ISOdate()`, which makes reading files with many series about 20 times faster.
 * perf: `RecursiveForecaster` now predicts all keys jointly per step instead of row by row, making keyed prediction roughly `n_keys` times faster.
 

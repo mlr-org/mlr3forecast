@@ -61,27 +61,21 @@ MeasureMSIS = R6Class(
 
   private = list(
     .score = function(prediction, task, train_set, ...) {
-      probs = attr(prediction$data$quantiles, "probs")
-      if ("keys" %chin% task$properties) {
-        return(score_grouped(private$.score_ungrouped, prediction, task, train_set, probs = probs, ...))
-      }
-      private$.score_ungrouped(prediction, task, train_set, probs = probs, ...)
-    },
-
-    .score_ungrouped = function(prediction, task, train_set, probs, ...) {
       pv = self$param_set$get_values()
       alpha = pv$alpha
-      bounds = interval_bounds(prediction$data$quantiles, probs, alpha)
+      period = resolve_measure_period(pv$period, task)
+      quantiles = prediction$data$quantiles
+      bounds = interval_bounds(quantiles, attr(quantiles, "probs"), alpha)
 
       truth = prediction$truth
       lt = bounds$lower
       ut = bounds$upper
       interval_score = (ut - lt) + (2 / alpha) * (pmax(lt - truth, 0) + pmax(truth - ut, 0))
 
-      train = task$data(rows = train_set, cols = task$target_names, ordered = TRUE)[[1L]]
-      period = resolve_measure_period(pv$period, task)
-      scale = mean(abs(diff(train, lag = period)), na.rm = TRUE)
-      mean(interval_score, na.rm = TRUE) / scale
+      score_series(task, prediction$row_ids, train_set = train_set, function(rows, train) {
+        scale = mean(abs(diff(train, lag = period)), na.rm = TRUE)
+        mean(interval_score[rows], na.rm = TRUE) / scale
+      })
     }
   )
 )

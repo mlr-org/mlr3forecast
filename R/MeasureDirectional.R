@@ -51,25 +51,12 @@ MeasureMDA = R6Class(
 
   private = list(
     .score = function(prediction, task, ...) {
-      if ("keys" %chin% task$properties) {
-        return(score_grouped(private$.score_ungrouped, prediction, task, ...))
-      }
-      private$.score_ungrouped(prediction, task, ...)
-    },
-
-    .score_ungrouped = function(prediction, task, ...) {
       pv = self$param_set$get_values()
       penalty = pv$penalty
       reward = pv$reward
-      o = chrono_order(prediction, task)
-      truth = prediction$truth[o]
-      response = prediction$response[o]
-
-      actual_change = diff(truth)
-      actual_direction = sign(actual_change)
-      pred_direction = sign(response[-1L] - truth[-length(truth)])
-      directional_accuracy = actual_direction == pred_direction
-      (reward - penalty) * mean(directional_accuracy, na.rm = TRUE) + penalty
+      score_directions(prediction, task, function(correct, ...) {
+        (reward - penalty) * mean(correct, na.rm = TRUE) + penalty
+      })
     }
   )
 )
@@ -124,22 +111,9 @@ MeasureMDV = R6Class(
 
   private = list(
     .score = function(prediction, task, ...) {
-      if ("keys" %chin% task$properties) {
-        return(score_grouped(private$.score_ungrouped, prediction, task, ...))
-      }
-      private$.score_ungrouped(prediction, task, ...)
-    },
-
-    .score_ungrouped = function(prediction, task, ...) {
-      o = chrono_order(prediction, task)
-      truth = prediction$truth[o]
-      response = prediction$response[o]
-
-      actual_change = diff(truth)
-      actual_direction = sign(actual_change)
-      pred_direction = sign(response[-1L] - truth[-length(truth)])
-      directional_accuracy = fifelse(actual_direction == pred_direction, 1L, -1L)
-      mean(abs(actual_change) * directional_accuracy, na.rm = TRUE)
+      score_directions(prediction, task, function(correct, change, ...) {
+        mean(abs(change) * fifelse(correct, 1L, -1L), na.rm = TRUE)
+      })
     }
   )
 )
@@ -194,25 +168,26 @@ MeasureMDPV = R6Class(
 
   private = list(
     .score = function(prediction, task, ...) {
-      if ("keys" %chin% task$properties) {
-        return(score_grouped(private$.score_ungrouped, prediction, task, ...))
-      }
-      private$.score_ungrouped(prediction, task, ...)
-    },
-
-    .score_ungrouped = function(prediction, task, ...) {
-      o = chrono_order(prediction, task)
-      truth = prediction$truth[o]
-      response = prediction$response[o]
-
-      actual_change = diff(truth)
-      actual_direction = sign(actual_change)
-      pred_direction = sign(response[-1L] - truth[-length(truth)])
-      directional_accuracy = fifelse(actual_direction == pred_direction, 1L, -1L)
-      mean(abs(actual_change / truth[-length(truth)]) * directional_accuracy, na.rm = TRUE)
+      score_directions(prediction, task, function(correct, change, previous) {
+        mean(abs(change / previous) * fifelse(correct, 1L, -1L), na.rm = TRUE)
+      })
     }
   )
 )
+
+# `correct` tells whether truth and response move in the same direction from the `previous` truth
+score_directions = function(prediction, task, score_fn) {
+  o = chrono_order(prediction, task)
+  truth = prediction$truth[o]
+  response = prediction$response[o]
+  score_series(task, prediction$row_ids[o], function(rows, ...) {
+    y = truth[rows]
+    previous = y[-length(y)]
+    change = diff(y)
+    correct = sign(change) == sign(response[rows][-1L] - previous)
+    score_fn(correct, change, previous)
+  })
+}
 
 #' @include zzz.R
 register_measure("fcst.mda", MeasureMDA)

@@ -33,19 +33,14 @@ MeasureACF1 = R6Class(
 
   private = list(
     .score = function(prediction, task, ...) {
-      if ("keys" %chin% task$properties) {
-        return(score_grouped(private$.score_ungrouped, prediction, task, ...))
-      }
-      private$.score_ungrouped(prediction, task, ...)
-    },
-
-    .score_ungrouped = function(prediction, task, ...) {
       o = chrono_order(prediction, task)
       resid = prediction$truth[o] - prediction$response[o]
-      if (length(resid) <= 1L) {
-        return(NA_real_)
-      }
-      stats::acf(resid, plot = FALSE, lag.max = 1L, na.action = stats::na.pass)$acf[2L, 1L, 1L]
+      score_series(task, prediction$row_ids[o], function(rows, ...) {
+        if (length(rows) <= 1L) {
+          return(NA_real_)
+        }
+        stats::acf(resid[rows], plot = FALSE, lag.max = 1L, na.action = stats::na.pass)$acf[2L, 1L, 1L]
+      })
     }
   )
 )

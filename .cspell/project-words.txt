@@ -22,6 +22,7 @@ Koopman
 lookback
 mase
 maxit
+mdpv
 msis
 multistep
 neuralnet

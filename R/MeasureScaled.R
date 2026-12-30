@@ -51,18 +51,12 @@ MeasureMASE = R6Class(
   ),
   private = list(
     .score = function(prediction, task, train_set, ...) {
-      if ("keys" %chin% task$properties) {
-        return(score_grouped(private$.score_ungrouped, prediction, task, train_set, ...))
-      }
-      private$.score_ungrouped(prediction, task, train_set, ...)
-    },
-
-    .score_ungrouped = function(prediction, task, train_set, ...) {
-      train = task$data(rows = train_set, cols = task$target_names, ordered = TRUE)[[1L]]
       period = resolve_measure_period(self$param_set$get_values()$period, task)
-      scale = mean(abs(diff(train, lag = period)), na.rm = TRUE)
       resid = prediction$truth - prediction$response
-      mean(abs(resid / scale), na.rm = TRUE)
+      score_series(task, prediction$row_ids, train_set = train_set, function(rows, train) {
+        scale = mean(abs(diff(train, lag = period)), na.rm = TRUE)
+        mean(abs(resid[rows] / scale), na.rm = TRUE)
+      })
     }
   )
 )
@@ -121,18 +115,12 @@ MeasureRMSSE = R6Class(
 
   private = list(
     .score = function(prediction, task, train_set, ...) {
-      if ("keys" %chin% task$properties) {
-        return(score_grouped(private$.score_ungrouped, prediction, task, train_set, ...))
-      }
-      private$.score_ungrouped(prediction, task, train_set, ...)
-    },
-
-    .score_ungrouped = function(prediction, task, train_set, ...) {
-      train = task$data(rows = train_set, cols = task$target_names, ordered = TRUE)[[1L]]
       period = resolve_measure_period(self$param_set$get_values()$period, task)
-      scale = mean(diff(train, lag = period)^2, na.rm = TRUE)
       resid = prediction$truth - prediction$response
-      sqrt(mean(resid^2 / scale, na.rm = TRUE))
+      score_series(task, prediction$row_ids, train_set = train_set, function(rows, train) {
+        scale = mean(diff(train, lag = period)^2, na.rm = TRUE)
+        sqrt(mean(resid[rows]^2 / scale, na.rm = TRUE))
+      })
     }
   )
 )

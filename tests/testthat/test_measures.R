@@ -279,6 +279,28 @@ test_that("keyed scoring handles partially observed key groups", {
   expect_number(unname(pred$score(msr("fcst.mase"), task = task, train_set = train_ids)), finite = TRUE)
 })
 
+test_that("keyed scoring averages the scores of the single series", {
+  withr::local_seed(1)
+  dt = CJ(id = c("a", "b", "c"), t = 1:30)[sample(.N)]
+  dt[, y := abs(rnorm(.N)) + 1]
+  dt[, pred := y + rnorm(.N)]
+  measures = msrs(c("fcst.acf1", "fcst.mase", "fcst.mda", "fcst.mdpv", "fcst.mdv", "fcst.rmsse"))
+  score = function(data, key = character()) {
+    task = TaskFcst$new("test", data, target = "y", order = "t", key = key)
+    test = which(data$t > 20L)
+    pred = PredictionRegr$new(row_ids = test, truth = data$y[test], response = data$pred[test])
+    pred$score(measures, task = task, train_set = which(data$t <= 20L))
+  }
+  expect_equal(score(dt, "id"), Reduce(`+`, map(split(dt, by = "id"), score)) / 3, tolerance = 1e-12)
+})
+
+test_that("measures that do not use the training set score series absent from it", {
+  task = as_task_fcst(CJ(id = c("a", "b"), t = 1:10)[, y := as.numeric(.I)], target = "y", order = "t", key = "id")
+  pred = PredictionRegr$new(row_ids = 11:15, truth = task$truth(11:15), response = task$truth(11:15) + c(1, 0, 2, 1, 0))
+  measures = msrs(c("fcst.acf1", "fcst.mda", "fcst.mdpv", "fcst.mdv"))
+  expect_identical(pred$score(measures, task = task, train_set = 1:10), pred$score(measures, task = task))
+})
+
 test_that("keyed scoring errors for key groups absent from the training set", {
   skip_if_not_installed("tsibbledata")
   skip_if_not_installed("tsibble")

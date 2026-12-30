@@ -1,27 +1,28 @@
-score_grouped = function(score_fn, prediction, task, train_set = NULL, ...) {
+# mean of `score_fn(rows, train)` over the series, where `rows` are the positions of a series in `row_ids`
+# and `train` is its target in the training set, in chronological order
+score_series = function(task, row_ids, score_fn, train_set = NULL) {
+  target = task$target_names
   key_cols = task$col_roles$key
-  key_data = task$data(rows = prediction$row_ids, cols = key_cols)
-  set(key_data, j = "..row_id", value = prediction$row_ids)
-  groups = key_data[, list(..rows = list(..row_id)), by = c(key_cols)]
+  if (length(key_cols) == 0L) {
+    train = if (!is.null(train_set)) task$data(rows = train_set, cols = target, ordered = TRUE)[[1L]]
+    return(score_fn(seq_along(row_ids), train))
+  }
 
+  groups = task$data(rows = row_ids, cols = key_cols)[, list(..rows = list(.I)), by = c(key_cols)]
   if (!is.null(train_set)) {
-    train_key_data = task$data(rows = train_set, cols = key_cols)
-    set(train_key_data, j = "..row_id", value = train_set)
-    train_groups = train_key_data[, list(..train_rows = list(..row_id)), by = c(key_cols)]
-    missing = groups[!train_groups, on = key_cols]
+    train = task$data(rows = train_set, cols = c(key_cols, target), ordered = TRUE)
+    train = train[, list(..train = list(.SD[[1L]])), by = c(key_cols), .SDcols = target]
+    missing = groups[!train, on = key_cols]
     if (nrow(missing) > 0L) {
       error_input(
         "Key group(s) %s have no observations in the training set.",
         str_collapse(key_labels(missing, key_cols), quote = "'")
       )
     }
-    groups = train_groups[groups, on = key_cols]
+    groups = train[groups, on = key_cols]
   }
 
-  scores = map_dbl(seq_row(groups), function(i) {
-    pred = prediction$clone()$filter(groups$..rows[[i]])
-    score_fn(pred, task, train_set = groups$..train_rows[[i]], ...)
-  })
+  scores = map_dbl(seq_row(groups), function(i) score_fn(groups$..rows[[i]], groups$..train[[i]]))
   mean(scores, na.rm = TRUE)
 }
 
