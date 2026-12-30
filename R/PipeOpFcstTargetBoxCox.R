@@ -59,8 +59,8 @@
 #' flrn$train(task, split$train)
 #' flrn$predict(task, split$test)
 #' }
-PipeOpTargetTrafoBoxCox = R6Class(
-  "PipeOpTargetTrafoBoxCox",
+PipeOpFcstTargetBoxCox = R6Class(
+  "PipeOpFcstTargetBoxCox",
   inherit = PipeOpTargetTrafo,
   public = list(
     #' @description Initializes a new instance of this Class.
@@ -215,4 +215,4 @@ PipeOpTargetTrafoBoxCox = R6Class(
 )
 
 #' @include zzz.R
-register_po("fcst.targetboxcox", PipeOpTargetTrafoBoxCox)
+register_po("fcst.targetboxcox", PipeOpFcstTargetBoxCox)

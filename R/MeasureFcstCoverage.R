@@ -21,8 +21,8 @@
 #'
 #' @template seealso_measure
 #' @export
-MeasureCoverage = R6Class(
-  "MeasureCoverage",
+MeasureFcstCoverage = R6Class(
+  "MeasureFcstCoverage",
   inherit = MeasureRegr,
   public = list(
     #' @description
@@ -54,4 +54,4 @@ MeasureCoverage = R6Class(
 )
 
 #' @include zzz.R
-register_measure("fcst.coverage", MeasureCoverage)
+register_measure("fcst.coverage", MeasureFcstCoverage)

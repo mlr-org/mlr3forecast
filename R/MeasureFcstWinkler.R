@@ -29,8 +29,8 @@
 #'
 #' @template seealso_measure
 #' @export
-MeasureWinkler = R6Class(
-  "MeasureWinkler",
+MeasureFcstWinkler = R6Class(
+  "MeasureFcstWinkler",
   inherit = MeasureRegr,
   public = list(
     #' @description
@@ -60,4 +60,4 @@ MeasureWinkler = R6Class(
 )
 
 #' @include zzz.R
-register_measure("fcst.winkler", MeasureWinkler)
+register_measure("fcst.winkler", MeasureFcstWinkler)

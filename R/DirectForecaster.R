@@ -131,10 +131,10 @@ DirectForecaster = R6Class(
         )
       }
 
-      targetdiff_ids = names(keep(pipeops, inherits, "PipeOpTargetTrafoDifference"))
+      targetdiff_ids = names(keep(pipeops, inherits, "PipeOpFcstTargetDiff"))
       if (length(targetdiff_ids) > 0L) {
         error_input(
-          "PipeOpTargetTrafoDifference inside a DirectForecaster graph is not supported (found: %s): each horizon is inverted independently against the training tail, which is wrong for horizons >= 2. Wrap the forecaster with ppl(\"targettrafo\") instead.",
+          "PipeOpFcstTargetDiff inside a DirectForecaster graph is not supported (found: %s): each horizon is inverted independently against the training tail, which is wrong for horizons >= 2. Wrap the forecaster with ppl(\"targettrafo\") instead.",
           str_collapse(targetdiff_ids, quote = "'")
         )
       }

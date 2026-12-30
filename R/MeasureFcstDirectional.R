@@ -24,8 +24,8 @@
 #'
 #' @template seealso_measure
 #' @export
-MeasureMDA = R6Class(
-  "MeasureMDA",
+MeasureFcstMDA = R6Class(
+  "MeasureFcstMDA",
   inherit = MeasureRegr,
   public = list(
     #' @description
@@ -90,8 +90,8 @@ MeasureMDA = R6Class(
 #'
 #' @template seealso_measure
 #' @export
-MeasureMDV = R6Class(
-  "MeasureMDV",
+MeasureFcstMDV = R6Class(
+  "MeasureFcstMDV",
   inherit = MeasureRegr,
   public = list(
     #' @description
@@ -147,8 +147,8 @@ MeasureMDV = R6Class(
 #'
 #' @template seealso_measure
 #' @export
-MeasureMDPV = R6Class(
-  "MeasureMDPV",
+MeasureFcstMDPV = R6Class(
+  "MeasureFcstMDPV",
   inherit = MeasureRegr,
   public = list(
     #' @description
@@ -190,6 +190,6 @@ score_directions = function(prediction, task, score_fn) {
 }
 
 #' @include zzz.R
-register_measure("fcst.mda", MeasureMDA)
-register_measure("fcst.mdv", MeasureMDV)
-register_measure("fcst.mdpv", MeasureMDPV)
+register_measure("fcst.mda", MeasureFcstMDA)
+register_measure("fcst.mdv", MeasureFcstMDV)
+register_measure("fcst.mdpv", MeasureFcstMDPV)

@@ -27,8 +27,8 @@
 #'
 #' @template seealso_measure
 #' @export
-MeasureMASE = R6Class(
-  "MeasureMASE",
+MeasureFcstMASE = R6Class(
+  "MeasureFcstMASE",
   inherit = MeasureRegr,
   public = list(
     #' @description
@@ -90,8 +90,8 @@ MeasureMASE = R6Class(
 #'
 #' @template seealso_measure
 #' @export
-MeasureRMSSE = R6Class(
-  "MeasureRMSSE",
+MeasureFcstRMSSE = R6Class(
+  "MeasureFcstRMSSE",
   inherit = MeasureRegr,
   public = list(
     #' @description
@@ -126,5 +126,5 @@ MeasureRMSSE = R6Class(
 )
 
 #' @include zzz.R
-register_measure("fcst.mase", MeasureMASE)
-register_measure("fcst.rmsse", MeasureRMSSE)
+register_measure("fcst.mase", MeasureFcstMASE)
+register_measure("fcst.rmsse", MeasureFcstRMSSE)

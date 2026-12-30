@@ -45,8 +45,8 @@
 #' flrn$train(task, split$train)
 #' flrn$predict(task, split$test)
 #' }
-PipeOpTargetTrafoScale = R6Class(
-  "PipeOpTargetTrafoScale",
+PipeOpFcstTargetScale = R6Class(
+  "PipeOpFcstTargetScale",
   inherit = PipeOpTargetTrafo,
   public = list(
     #' @description Initializes a new instance of this Class.
@@ -195,4 +195,4 @@ scale_stats = function(y, pv) {
 }
 
 #' @include zzz.R
-register_po("fcst.targetscale", PipeOpTargetTrafoScale)
+register_po("fcst.targetscale", PipeOpFcstTargetScale)

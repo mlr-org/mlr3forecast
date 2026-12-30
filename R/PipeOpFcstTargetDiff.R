@@ -34,8 +34,8 @@
 #' flrn$train(task, split$train)
 #' flrn$predict(task, split$test)
 #' }
-PipeOpTargetTrafoDifference = R6Class(
-  "PipeOpTargetTrafoDifference",
+PipeOpFcstTargetDiff = R6Class(
+  "PipeOpFcstTargetDiff",
   inherit = PipeOpTargetTrafo,
   public = list(
     #' @description Initializes a new instance of this Class.
@@ -185,4 +185,4 @@ PipeOpTargetTrafoDifference = R6Class(
 )
 
 #' @include zzz.R
-register_po("fcst.targetdiff", PipeOpTargetTrafoDifference)
+register_po("fcst.targetdiff", PipeOpFcstTargetDiff)

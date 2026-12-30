@@ -26,8 +26,8 @@
 #' @export
 #' @template seealso_learner
 #' @template example_slow
-LearnerFcstBaggedModel = R6Class(
-  "LearnerFcstBaggedModel",
+LearnerFcstBagged = R6Class(
+  "LearnerFcstBagged",
   inherit = LearnerFcstForecast,
   public = list(
     #' @description
@@ -68,4 +68,4 @@ LearnerFcstBaggedModel = R6Class(
 )
 
 #' @include zzz.R
-register_learner("fcst.bagged", LearnerFcstBaggedModel)
+register_learner("fcst.bagged", LearnerFcstBagged)

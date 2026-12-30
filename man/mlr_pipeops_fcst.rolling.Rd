@@ -6,7 +6,8 @@
 \title{Create Rolling Window Features of Target Variable}
 \description{
 Creates rolling-window summary statistics of the target variable as new feature columns. The window ends at position
-\code{t - lag} (exclusive of the current and \code{lag - 1} most recent values) and has size \code{window_size}. Use \code{window_size = Inf} for an expanding window that grows to include all history up to \code{t - lag}.
+\code{t - lag} (exclusive of the current and \code{lag - 1} most recent values) and its size is given by
+\code{window_sizes}. Use \code{window_sizes = Inf} for an expanding window that grows to include all history up to \code{t - lag}.
 
 At train time rows whose window has insufficient history are \code{NA} and are dropped, matching
 \link{PipeOpFcstLags}. Predict keeps all rows.

@@ -16,7 +16,7 @@ test_that("forecast measures", {
   }
 })
 
-test_that("MeasureMDA works", {
+test_that("MeasureFcstMDA works", {
   measure = msr("fcst.mda")
   task = tsk("airpassengers")
   truth = c(0, 5)
@@ -47,7 +47,7 @@ test_that("MeasureMDA works", {
   expect_identical(pred$score(measure, task = task), c(fcst.mda = 1.0))
 })
 
-test_that("MeasureMDV works", {
+test_that("MeasureFcstMDV works", {
   measure = msr("fcst.mdv")
   task = tsk("airpassengers")
   # returns +1 when all directions are correct
@@ -66,7 +66,7 @@ test_that("MeasureMDV works", {
   expect_identical(pred$score(measure, task = task), c(fcst.mdv = 0.0))
 })
 
-test_that("MeasureMDPV works", {
+test_that("MeasureFcstMDPV works", {
   measure = msr("fcst.mdpv")
   task = tsk("airpassengers")
   # returns +100 when all directions are correct
@@ -84,7 +84,7 @@ test_that("MeasureMDPV works", {
   expect_identical(pred$score(measure, task = task), c(fcst.mdpv = 0.0))
 })
 
-test_that("MeasureMPE works", {
+test_that("MeasureFcstMPE works", {
   measure = msr("fcst.mpe")
   # perfect forecast
   truth = c(10, 20, 30)
@@ -100,7 +100,7 @@ test_that("MeasureMPE works", {
   expect_lt(unname(pred$score(measure)), 0)
 })
 
-test_that("MeasureWAPE works", {
+test_that("MeasureFcstWAPE works", {
   measure = msr("fcst.wape")
   # perfect forecast
   truth = c(10, 20, 30)
@@ -118,7 +118,7 @@ test_that("MeasureWAPE works", {
   expect_identical(unname(pred$score(measure)), 100 * (2 + 3) / (10 + 30))
 })
 
-test_that("MeasureACF1 works", {
+test_that("MeasureFcstACF1 works", {
   measure = msr("fcst.acf1")
   task = tsk("airpassengers")
   # non-trivial residuals produce a value in [-1, 1]
@@ -131,7 +131,7 @@ test_that("MeasureACF1 works", {
   expect_identical(unname(pred$score(measure, task = task)), NA_real_)
 })
 
-test_that("MeasureCoverage works", {
+test_that("MeasureFcstCoverage works", {
   measure = msr("fcst.coverage")
   truth = c(10, 20, 30, 40, 50)
   # all inside
@@ -167,7 +167,7 @@ test_that("MeasureCoverage works", {
   expect_identical(unname(pred$score(measure)), 1)
 })
 
-test_that("MeasureWinkler works", {
+test_that("MeasureFcstWinkler works", {
   measure = msr("fcst.winkler")
   truth = c(10, 20, 30, 40, 50)
   # all observations inside the interval: score = width
@@ -210,7 +210,7 @@ test_that("interval measures match quantiles whose level is not exactly 1 - alph
   expect_error(pred$score(msr("fcst.winkler", alpha = 1)), "strictly between 0 and 1")
 })
 
-test_that("MeasurePinball works", {
+test_that("MeasureFcstPinball works", {
   measure = msr("fcst.pinball")
   truth = c(10, 20, 30, 40, 50)
   # perfect forecast at every quantile gives 0
@@ -249,7 +249,7 @@ test_that("quantile measures score filtered forecast predictions", {
   expect_equal(unname(prediction$score(msr("fcst.msis"), task = task, train_set = 1:3)), 21.5)
 })
 
-test_that("MeasureMASE works", {
+test_that("MeasureFcstMASE works", {
   measure = msr("fcst.mase")
   task = tsk("airpassengers")
   train_ids = 1:120
@@ -314,7 +314,7 @@ test_that("keyed scoring errors for key groups absent from the training set", {
   expect_snapshot(pred$score(msr("fcst.mase"), task = task, train_set = train_ids), error = TRUE)
 })
 
-test_that("MeasureRMSSE works", {
+test_that("MeasureFcstRMSSE works", {
   measure = msr("fcst.rmsse")
   task = tsk("airpassengers")
   train_ids = 1:120

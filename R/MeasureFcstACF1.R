@@ -11,8 +11,8 @@
 #'
 #' @template seealso_measure
 #' @export
-MeasureACF1 = R6Class(
-  "MeasureACF1",
+MeasureFcstACF1 = R6Class(
+  "MeasureFcstACF1",
   inherit = MeasureRegr,
   public = list(
     #' @description
@@ -46,4 +46,4 @@ MeasureACF1 = R6Class(
 )
 
 #' @include zzz.R
-register_measure("fcst.acf1", MeasureACF1)
+register_measure("fcst.acf1", MeasureFcstACF1)

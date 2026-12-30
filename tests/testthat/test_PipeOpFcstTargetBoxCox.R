@@ -1,4 +1,4 @@
-test_that("PipeOpTargetTrafoBoxCox round-trip with fixed lambda", {
+test_that("PipeOpFcstTargetBoxCox round-trip with fixed lambda", {
   skip_if_not_installed("forecast")
   task = tsk("airpassengers")
   po = po("fcst.targetboxcox", lambda = 0.5)
@@ -19,7 +19,7 @@ test_that("PipeOpTargetTrafoBoxCox round-trip with fixed lambda", {
   expect_equal(inverted$response, as.numeric(task$truth()))
 })
 
-test_that("PipeOpTargetTrafoBoxCox with lambda = 0 is the log transform", {
+test_that("PipeOpFcstTargetBoxCox with lambda = 0 is the log transform", {
   skip_if_not_installed("forecast")
   task = tsk("airpassengers")
   po = po("fcst.targetboxcox", lambda = 0)
@@ -37,7 +37,7 @@ test_that("PipeOpTargetTrafoBoxCox with lambda = 0 is the log transform", {
   expect_equal(inverted$response, as.numeric(task$truth()))
 })
 
-test_that("PipeOpTargetTrafoBoxCox estimates lambda within bounds and round-trips", {
+test_that("PipeOpFcstTargetBoxCox estimates lambda within bounds and round-trips", {
   skip_if_not_installed("forecast")
   task = tsk("airpassengers")
   po = po("fcst.targetboxcox", lower = -1, upper = 2)

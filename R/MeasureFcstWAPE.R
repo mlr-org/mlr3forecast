@@ -19,8 +19,8 @@
 #'
 #' @template seealso_measure
 #' @export
-MeasureWAPE = R6Class(
-  "MeasureWAPE",
+MeasureFcstWAPE = R6Class(
+  "MeasureFcstWAPE",
   inherit = MeasureRegr,
   public = list(
     #' @description
@@ -49,4 +49,4 @@ MeasureWAPE = R6Class(
 )
 
 #' @include zzz.R
-register_measure("fcst.wape", MeasureWAPE)
+register_measure("fcst.wape", MeasureFcstWAPE)

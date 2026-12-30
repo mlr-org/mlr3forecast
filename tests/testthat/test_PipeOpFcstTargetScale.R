@@ -1,4 +1,4 @@
-test_that("PipeOpTargetTrafoScale standardizes with mean and standard deviation", {
+test_that("PipeOpFcstTargetScale standardizes with mean and standard deviation", {
   task = tsk("airpassengers")
   po = po("fcst.targetscale")
 
@@ -10,7 +10,7 @@ test_that("PipeOpTargetTrafoScale standardizes with mean and standard deviation"
   expect_identical(out_train$data()[[scaled_col]], (y - mean(y)) / sd(y))
 })
 
-test_that("PipeOpTargetTrafoScale round-trips", {
+test_that("PipeOpFcstTargetScale round-trips", {
   task = tsk("airpassengers")
   po = po("fcst.targetscale")
   po$train(list(task))

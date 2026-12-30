@@ -1,4 +1,4 @@
-test_that("PipeOpTargetTrafoDifference round-trip with lag = 1", {
+test_that("PipeOpFcstTargetDiff round-trip with lag = 1", {
   task = tsk("airpassengers")
   po = po("fcst.targetdiff", lag = 1L)
 
@@ -18,7 +18,7 @@ test_that("PipeOpTargetTrafoDifference round-trip with lag = 1", {
   expect_identical(inverted$response, as.numeric(task$truth()))
 })
 
-test_that("PipeOpTargetTrafoDifference round-trip with lag = 12", {
+test_that("PipeOpFcstTargetDiff round-trip with lag = 12", {
   task = tsk("airpassengers")
   po = po("fcst.targetdiff", lag = 12L)
 

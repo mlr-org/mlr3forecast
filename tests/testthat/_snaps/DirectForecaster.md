@@ -5,9 +5,9 @@
     Condition
       Error:
       ! 
-      x PipeOpTargetTrafoDifference inside a DirectForecaster graph is not supported
-        (found: 'fcst.targetdiff'): each horizon is inverted independently against
-        the training tail, which is wrong for horizons >= 2. Wrap the forecaster with
+      x PipeOpFcstTargetDiff inside a DirectForecaster graph is not supported (found:
+        'fcst.targetdiff'): each horizon is inverted independently against the
+        training tail, which is wrong for horizons >= 2. Wrap the forecaster with
         ppl("targettrafo") instead.
       > Class: Mlr3ErrorInput
 

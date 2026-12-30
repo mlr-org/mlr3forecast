@@ -33,8 +33,8 @@
 #'
 #' @template seealso_measure
 #' @export
-MeasureMSIS = R6Class(
-  "MeasureMSIS",
+MeasureFcstMSIS = R6Class(
+  "MeasureFcstMSIS",
   inherit = MeasureRegr,
   public = list(
     #' @description
@@ -73,4 +73,4 @@ MeasureMSIS = R6Class(
 )
 
 #' @include zzz.R
-register_measure("fcst.msis", MeasureMSIS)
+register_measure("fcst.msis", MeasureFcstMSIS)

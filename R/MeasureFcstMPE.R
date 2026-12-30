@@ -18,8 +18,8 @@
 #'
 #' @template seealso_measure
 #' @export
-MeasureMPE = R6Class(
-  "MeasureMPE",
+MeasureFcstMPE = R6Class(
+  "MeasureFcstMPE",
   inherit = MeasureRegr,
   public = list(
     #' @description
@@ -47,4 +47,4 @@ MeasureMPE = R6Class(
 )
 
 #' @include zzz.R
-register_measure("fcst.mpe", MeasureMPE)
+register_measure("fcst.mpe", MeasureFcstMPE)

@@ -30,8 +30,8 @@
 #'
 #' @template seealso_measure
 #' @export
-MeasurePinball = R6Class(
-  "MeasurePinball",
+MeasureFcstPinball = R6Class(
+  "MeasureFcstPinball",
   inherit = MeasureRegr,
   public = list(
     #' @description
@@ -64,4 +64,4 @@ MeasurePinball = R6Class(
 )
 
 #' @include zzz.R
-register_measure("fcst.pinball", MeasurePinball)
+register_measure("fcst.pinball", MeasureFcstPinball)
