@@ -61,7 +61,7 @@ Kalman Filter*. Cambridge University Press, Cambridge.
 .
 
 Durbin J, Koopman SJ (2012). *Time Series Analysis by State Space
-Methods*, 2 edition. Oxford University Press, Oxford.
+Methods*, 2nd edition. Oxford University Press, Oxford.
 [doi:10.1093/acprof:oso/9780199641178.001.0001](https://doi.org/10.1093/acprof%3Aoso/9780199641178.001.0001)
 .
 
@@ -252,7 +252,7 @@ learner$train(task, row_ids = ids$train)
 # Print the model
 print(learner$model)
 #> $model
-#> Time elapsed: 0.11 seconds
+#> Time elapsed: 0.19 seconds
 #> Model estimated using pts() function: PTS(0,G,D)
 #> With log transform (Box-Cox lambda = 0)
 #> Distribution assumed in the model: Normal

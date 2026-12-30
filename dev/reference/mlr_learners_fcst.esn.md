@@ -59,9 +59,11 @@ or with the associated sugar function
 
 ## References
 
-Häußer A (2026). “Echo State Networks for Time Series Forecasting:
-Hyperparameter Sweep and Benchmarking.” 2602.03912,
-<https://arxiv.org/abs/2602.03912>.
+Häußer A (2027). “Echo state networks for time series forecasting:
+Hyperparameter sweep and benchmarking.” *Applied Soft Computing*,
+**204**, 116346.
+[doi:10.1016/j.asoc.2026.116346](https://doi.org/10.1016/j.asoc.2026.116346)
+.
 
 ## See also
 
