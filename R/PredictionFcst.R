@@ -156,7 +156,5 @@ PredictionFcst = R6Class(
 as.data.table.PredictionFcst = function(x, ...) {
   tab = NextMethod()
   roles = x$col_roles
-  lead = intersect(c(roles$key, roles$order), names(tab))
-  setcolorder(tab, c(lead, setdiff(names(tab), lead)))
-  tab[]
+  setcolorder(tab, intersect(c(roles$key, roles$order), names(tab)))[]
 }
