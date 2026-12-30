@@ -89,31 +89,22 @@ check_period = function(x, multiple = FALSE) {
 
 assert_period = makeAssertionFunction(check_period)
 
+# `dt` must be sorted by the key and order columns
 assert_regular_grid = function(dt, order_cols, key_cols, freq) {
+  series = if (length(key_cols) > 0L) rleidv(dt, key_cols) else rep.int(1L, nrow(dt))
+  steps = grid_steps(dt[[order_cols]], series, freq)
+  off = is.na(steps) | steps != rowid(series) - 1
+  if (!any(off)) {
+    return(invisible(dt))
+  }
+  hint = "Use a regular order index (e.g. integer steps) or fill the gaps first."
   if (length(key_cols) > 0L) {
-    ok = dt[,
-      list(..ok = test_regular_grid(order_cols, freq)),
-      by = key_cols,
-      env = list(order_cols = order_cols, freq = I(freq), key_cols = I(key_cols))
-    ]
-    bad = ok[!get("..ok")]
-    if (nrow(bad) > 0L) {
-      error_input(
-        "Cannot extend an irregular series into the future. Offending key group(s): %s. Use a regular order index (e.g. integer steps) or fill the gaps first.",
-        str_collapse(key_labels(bad, key_cols), quote = "'")
-      )
-    }
-  } else if (!test_regular_grid(dt[[order_cols]], freq)) {
     error_input(
-      "Cannot extend an irregular series into the future. Use a regular order index (e.g. integer steps) or fill the gaps first."
+      paste("Cannot extend an irregular series into the future. Offending key group(s): %s.", hint),
+      str_collapse(key_labels(unique(dt[off, key_cols, with = FALSE]), key_cols), quote = "'")
     )
   }
-  invisible(dt)
-}
-
-test_regular_grid = function(order, freq) {
-  steps = grid_steps(sort(order), rep.int(1L, length(order)), freq)
-  !anyNA(steps) && all(steps == seq_along0(steps))
+  error_input(paste("Cannot extend an irregular series into the future.", hint))
 }
 
 test_future_grid = function(order, origin, step, anchor) {

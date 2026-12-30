@@ -60,7 +60,6 @@ infer_freq = function(order) {
       "year"
     }
   } else {
-    # fixed-interval data gets exact multiples of the largest unit that divides the step
     in_largest_unit(secs, fixed_units)
   }
 }
@@ -146,7 +145,7 @@ is_month_end = function(parts) {
   out
 }
 
-anchor_days = function(parts, series, eom = is_month_end(parts)) {
+anchor_days = function(parts, series, eom) {
   dt = data.table(series = series, day = parts$day, eom = eom)
   dt[, "anchor" := if (all(get("eom"))) 31L else max(get("day")), by = "series"]$anchor
 }
@@ -155,7 +154,8 @@ grid_anchor = function(order, freq) {
   if (is.na(calendar_months(freq))) {
     return(NA_integer_)
   }
-  anchor_days(civil_parts(order), 1L)[1L]
+  parts = civil_parts(order)
+  if (all(is_month_end(parts))) 31L else max(parts$day)
 }
 
 keeps_local_clock = function(order) {
@@ -322,7 +322,6 @@ task_resolve_freq = function(task, freq) {
   canonical_freq(freq)
 }
 
-# equal steps get the same string, e.g. "3 months" and "quarter" are both "1 quarter"
 canonical_freq = function(freq) {
   parsed = parse_freq(freq)
   if (is.null(parsed)) {

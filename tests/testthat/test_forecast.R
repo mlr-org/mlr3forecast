@@ -88,6 +88,25 @@ test_that("generate_newdata steps staggered series by their common step", {
   expect_identical(newdata$d, as.Date(c("2021-01-01", "2021-02-01", "2021-01-15", "2021-02-15")))
 })
 
+test_that("generate_newdata keeps month ends per series", {
+  dt = data.table(
+    id = rep(c("a", "b"), each = 3L),
+    d = as.Date(c("2020-02-29", "2020-03-31", "2020-04-30", "2020-02-29", "2020-03-30", "2020-04-30")),
+    y = as.numeric(1:6)
+  )
+  task = as_task_fcst(dt, target = "y", order = "d", key = "id")
+  expect_identical(generate_newdata(task, 1L)$d, as.Date(c("2020-05-31", "2020-05-30")))
+})
+
+test_that("generate_newdata errors on gaps and names the affected series", {
+  # the key is named like an internal variable
+  dt = data.table(off = rep(c("a", "b", "c"), each = 5L), t = rep(1:5, 3L), y = as.numeric(1:15))
+  task = as_task_fcst(dt[-c(3L, 13L)], target = "y", order = "t", key = "off")
+  expect_error(generate_newdata(task), "'a', 'c'", class = "Mlr3ErrorInput")
+  task = as_task_fcst(dt[c(1:2, 4:5), .(t, y)], target = "y", order = "t")
+  expect_error(generate_newdata(task), "Cannot extend an irregular series", class = "Mlr3ErrorInput")
+})
+
 test_that("generate_newdata is not confused by key columns named like its variables", {
   for (key in c("n", "task", "freq", "V1", "key_cols", "ok")) {
     dt = data.table(t = rep(1:5, 3L), k = rep(1:3, each = 5L), y = as.numeric(1:15))

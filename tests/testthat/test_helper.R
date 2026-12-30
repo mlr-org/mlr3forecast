@@ -155,7 +155,6 @@ test_that("resolve_period counts steps per named cycle and passes numerics throu
   expect_error(resolve_period("year", 1L), "requires a calendar `freq`")
   expect_error(resolve_period("fortnight", "day"), "Unknown `period`")
   expect_error(resolve_period("", "day"), "Unknown `period`")
-  # a cycle of one step has no seasonality, a shorter one is not observed at all
   expect_identical(resolve_period("year", "year"), 1)
   expect_error(resolve_period(c("week", "year"), "month"), "'week' is shorter than")
 })
@@ -195,7 +194,6 @@ test_that("canonical_freq stores a step in the largest unit that fits", {
   expect_identical(canonical_freq("24 hours"), "1 day")
   expect_identical(canonical_freq("3600 secs"), "1 hour")
   expect_identical(canonical_freq("90 mins"), "90 min")
-  # local days are not a fixed number of hours, so they have no larger unit
   expect_identical(canonical_freq("7 DSTdays"), "7 DSTday")
   expect_identical(canonical_freq(3L), 3L)
 })

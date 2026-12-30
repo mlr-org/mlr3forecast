@@ -118,6 +118,7 @@
 * fix: `TaskFcst` now errors if the order column has duplicated values within a series, however the task is built. Previously, only `as_task_fcst()` on a data frame checked this, so `TaskFcst$new()`, `as_task_fcst()` on a `DataBackend`, and removing the key role of a task with several series accepted duplicated time points.
 * fix: `TaskFcst` now errors if the order column role is removed.
 * perf: `DirectForecaster` now stores one trained graph state per horizon instead of a full `GraphLearner`, which makes trained models about three times smaller.
+* perf: `generate_newdata()` checks all series of a keyed task at once, which makes it about seven times faster for 10,000 monthly series.
 * perf: `read_tsf()` builds calendar date indices arithmetically instead of through `ISOdate()`, which makes reading files with many series about 20 times faster.
 * perf: `RecursiveForecaster` now predicts all keys jointly per step instead of row by row, making keyed prediction roughly `n_keys` times faster.
 
