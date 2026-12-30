@@ -101,7 +101,8 @@ infer_task_freq = function(order, series) {
     error_input(
       paste0(
         "Cannot infer `freq`, the order column is irregular: %i observation(s) are not a whole number of the ",
-        "inferred steps (%s) after the first observation of their series. Set `freq` explicitly."
+        "inferred steps (%s) after the first observation of their series. If the series only has gaps, set `freq` to ",
+        "its step. Otherwise, round the order column to a regular step or use an integer index."
       ),
       n_off,
       format(step)
@@ -293,7 +294,8 @@ task_resolve_freq = function(task, freq) {
     error_input(
       paste0(
         "`freq` (%s) does not match order column '%s': %i observation(s) are not a whole number of steps ",
-        "after the first observation of their series. Set `freq = NULL` to infer it."
+        "after the first observation of their series. Set `freq = NULL` to infer it. If the series is irregular, ",
+        "round the order column to a regular step or use an integer index."
       ),
       label,
       order_col,
@@ -308,7 +310,8 @@ task_resolve_freq = function(task, freq) {
     error_input(
       paste0(
         "`freq` (%s) is finer than the spacing of order column '%s': no two consecutive observations are one ",
-        "step apart in %i series. Set `freq = NULL` to infer it."
+        "step apart in %i series. Set `freq = NULL` to infer it. If the series is irregular, round the order column ",
+        "to a regular step or use an integer index."
       ),
       label,
       order_col,

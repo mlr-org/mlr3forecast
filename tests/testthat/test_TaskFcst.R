@@ -57,6 +57,22 @@ test_that("a given freq is checked against the order column", {
   expect_identical(as_task_fcst(month_end, target = "y", order = "d", freq = "month")$freq, "1 month")
 })
 
+test_that("freq errors on an irregular order column name a way out", {
+  # neither inferring nor setting `freq` helps, only a regular order column does
+  dates = as.Date(c("2020-01-03", "2020-02-05", "2020-03-02", "2020-04-06"))
+  dt = data.table(d = dates, m = as.Date(format(dates, "%Y-%m-01")), i = 1:4, y = as.numeric(1:4))
+  for (freq in list(NULL, "month", "day")) {
+    expect_error(as_task_fcst(dt, target = "y", order = "d", freq = freq), "integer\\s+index")
+  }
+  expect_identical(as_task_fcst(dt, target = "y", order = "m")$freq, "1 month")
+  expect_identical(as_task_fcst(dt, target = "y", order = "i")$freq, 1L)
+
+  # a regular series with many gaps only needs its step
+  gaps = data.table(d = as.Date("2024-01-01") + c(0, 2, 4, 6, 7, 9, 11), y = as.numeric(1:7))
+  expect_error(as_task_fcst(gaps, target = "y", order = "d"), "only\\s+has\\s+gaps")
+  expect_identical(as_task_fcst(gaps, target = "y", order = "d", freq = "day")$freq, "1 day")
+})
+
 test_that("equal steps are stored alike", {
   steps = list(quarter = "3 months", year = "12 months", week = "7 days", day = "24 hours")
   iwalk(steps, function(step, unit) {
