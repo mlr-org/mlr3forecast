@@ -96,20 +96,21 @@ TaskFcst = R6Class(
       assert_flag(ordered)
 
       col_roles = self$col_roles
-      order_cols = c(col_roles$key, col_roles$order)
+      key_cols = col_roles$key
+      order_cols = col_roles$order
 
       if (is.null(cols)) {
         cols = c(col_roles$target, col_roles$feature)
       } else {
         assert_subset(cols, self$col_info$id)
       }
-      cols = union(cols, order_cols)
+      cols = union(cols, c(key_cols, order_cols))
 
       data = self$data(rows, cols)
       if (ordered) {
-        setorderv(data, order_cols)
+        setorderv(data, c(key_cols, order_cols))
       }
-      setcolorder(data, order_cols)
+      setcolorder(data, c(key_cols, order_cols))
       data[]
     },
 
