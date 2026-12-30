@@ -45,6 +45,7 @@ Suggests:
     forecast (>= 9.1.0),
     ggplot2 (>= 3.4.0),
     greybox (>= 0.5.0),
+    MAPA (>= 2.1.0),
     mlr3tuning (>= 1.7.0),
     muse,
     nnet,
@@ -103,6 +104,7 @@ Collate:
     'LearnerFcstEts.R'
     'LearnerFcstGum.R'
     'LearnerFcstHoltWinters.R'
+    'LearnerFcstMapa.R'
     'LearnerFcstMean.R'
     'LearnerFcstMlp.R'
     'LearnerFcstMsarima.R'

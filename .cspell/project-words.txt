@@ -19,7 +19,11 @@ hotstart
 innov
 Kalman
 Koopman
+Kourentzes
 lookback
+MAPA
+mapaest
+mapafor
 mase
 maxit
 mdpv
@@ -30,6 +34,7 @@ newdata
 nnet
 nnetar
 npaths
+Petropoulos
 Proietti
 regr
 reltol
@@ -47,6 +52,7 @@ stlm
 Syntetos
 tbats
 tgen
+Trapero
 tsbox
 tsibble
 tslm

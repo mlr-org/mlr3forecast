@@ -31,6 +31,7 @@
 * feat: `fcst.es` and `fcst.msarima` gained the `LASSO` and `RIDGE` losses together with their penalty weight `lambda`.
 * feat: New `po("fcst.targetscale")` centers and scales the target with each series' own mean and standard deviation, or median and median absolute deviation with `robust = TRUE`, so global forecasters can learn across series on different scales. Response, standard error, and quantile predictions are inverted back to the original scale.
 * feat: New learner `fcst.esn` wraps `echos::train_esn()` for echo state network forecasts with response and quantile prediction.
+* feat: New learner `fcst.mapa` wraps the Multiple Aggregation Prediction Algorithm (MAPA) from `MAPA` with response and quantile prediction and exogenous regressors.
 * feat: `fcst.mlp` gained the `backend` parameter to train the network with `torch` instead of `neuralnet`. This raises the required `nnfor` version to 0.10.0.
 * feat: `fcst.mlp` gained the `act.fct`, `algorithm`, `learningrate`, `stepmax`, and `threshold` parameters, which are passed on to the backend, and `hd` accepts a function that defines a custom `torch` architecture.
 * feat: `fcst.nnetar` gained the `decay`, `maxit`, `rang`, `skip`, `MaxNWts`, `abstol`, and `reltol` parameters, which are passed on to `nnet::nnet()`.

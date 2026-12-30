@@ -202,6 +202,29 @@ bibentries = c(
     doi = "10.1016/j.eswa.2013.12.011",
     publisher = "Elsevier"
   ),
+  kourentzes2014improving = bibentry(
+    "article",
+    title = "Improving forecasting by estimating time series structural components across multiple frequencies",
+    author = "Nikolaos Kourentzes and Fotios Petropoulos and Juan R Trapero",
+    journal = "International Journal of Forecasting",
+    volume = "30",
+    number = "2",
+    pages = "291--302",
+    year = "2014",
+    doi = "10.1016/j.ijforecast.2013.09.006",
+    publisher = "Elsevier"
+  ),
+  kourentzes2016forecasting = bibentry(
+    "article",
+    title = "Forecasting with multivariate temporal aggregation: The case of promotional modelling",
+    author = "Nikolaos Kourentzes and Fotios Petropoulos",
+    journal = "International Journal of Production Economics",
+    volume = "181",
+    pages = "145--153",
+    year = "2016",
+    doi = "10.1016/j.ijpe.2015.09.011",
+    publisher = "Elsevier"
+  ),
   ripley1996pattern = bibentry(
     "book",
     doi = "10.1017/cbo9780511812651",
