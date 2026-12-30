@@ -145,15 +145,15 @@ Other Measure:
 
 [`mlr3::Measure`](https://mlr3.mlr-org.com/reference/Measure.html) -\>
 [`mlr3::MeasureRegr`](https://mlr3.mlr-org.com/reference/MeasureRegr.html)
--\> `MeasureMASE`
+-\> `MeasureFcstMASE`
 
 ## Methods
 
 ### Public methods
 
-- [`MeasureMASE$new()`](#method-MeasureMASE-initialize)
+- [`MeasureFcstMASE$new()`](#method-MeasureFcstMASE-initialize)
 
-- [`MeasureMASE$clone()`](#method-MeasureMASE-clone)
+- [`MeasureFcstMASE$clone()`](#method-MeasureFcstMASE-clone)
 
 Inherited methods
 
@@ -166,24 +166,24 @@ Inherited methods
 
 ------------------------------------------------------------------------
 
-### `MeasureMASE$new()`
+### `MeasureFcstMASE$new()`
 
 Creates a new instance of this
 [R6](https://r6.r-lib.org/reference/R6Class.html) class.
 
 #### Usage
 
-    MeasureMASE$new()
+    MeasureFcstMASE$new()
 
 ------------------------------------------------------------------------
 
-### `MeasureMASE$clone()`
+### `MeasureFcstMASE$clone()`
 
 The objects of this class are cloneable with this method.
 
 #### Usage
 
-    MeasureMASE$clone(deep = FALSE)
+    MeasureFcstMASE$clone(deep = FALSE)
 
 #### Arguments
 

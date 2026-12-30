@@ -759,7 +759,7 @@ do.call(c, prediction_local)$score(msr("regr.rmse"))
   [`LearnerFcstAutoSsarima`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.auto_ssarima.md)
   : Auto State-Space ARIMA Forecast Learner
 - [`mlr_learners_fcst.bagged`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.bagged.md)
-  [`LearnerFcstBaggedModel`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.bagged.md)
+  [`LearnerFcstBagged`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.bagged.md)
   : Bagged Model Forecast Learner
 - [`mlr_learners_fcst.bats`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.bats.md)
   [`LearnerFcstBats`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_learners_fcst.bats.md)
@@ -895,40 +895,40 @@ do.call(c, prediction_local)$score(msr("regr.rmse"))
 ## Measures
 
 - [`mlr_measures_fcst.acf1`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_measures_fcst.acf1.md)
-  [`MeasureACF1`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_measures_fcst.acf1.md)
+  [`MeasureFcstACF1`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_measures_fcst.acf1.md)
   : Autocorrelation at Lag 1
 - [`mlr_measures_fcst.coverage`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_measures_fcst.coverage.md)
-  [`MeasureCoverage`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_measures_fcst.coverage.md)
+  [`MeasureFcstCoverage`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_measures_fcst.coverage.md)
   : Empirical Coverage
 - [`mlr_measures_fcst.mase`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_measures_fcst.mase.md)
-  [`MeasureMASE`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_measures_fcst.mase.md)
+  [`MeasureFcstMASE`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_measures_fcst.mase.md)
   : Mean Absolute Scaled Error
 - [`mlr_measures_fcst.mda`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_measures_fcst.mda.md)
-  [`MeasureMDA`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_measures_fcst.mda.md)
+  [`MeasureFcstMDA`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_measures_fcst.mda.md)
   : Mean Directional Accuracy
 - [`mlr_measures_fcst.mdpv`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_measures_fcst.mdpv.md)
-  [`MeasureMDPV`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_measures_fcst.mdpv.md)
+  [`MeasureFcstMDPV`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_measures_fcst.mdpv.md)
   : Mean Directional Percentage Value
 - [`mlr_measures_fcst.mdv`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_measures_fcst.mdv.md)
-  [`MeasureMDV`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_measures_fcst.mdv.md)
+  [`MeasureFcstMDV`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_measures_fcst.mdv.md)
   : Mean Directional Value
 - [`mlr_measures_fcst.mpe`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_measures_fcst.mpe.md)
-  [`MeasureMPE`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_measures_fcst.mpe.md)
+  [`MeasureFcstMPE`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_measures_fcst.mpe.md)
   : Mean Percentage Error
 - [`mlr_measures_fcst.msis`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_measures_fcst.msis.md)
-  [`MeasureMSIS`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_measures_fcst.msis.md)
+  [`MeasureFcstMSIS`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_measures_fcst.msis.md)
   : Mean Scaled Interval Score
 - [`mlr_measures_fcst.pinball`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_measures_fcst.pinball.md)
-  [`MeasurePinball`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_measures_fcst.pinball.md)
+  [`MeasureFcstPinball`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_measures_fcst.pinball.md)
   : Pinball Loss
 - [`mlr_measures_fcst.rmsse`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_measures_fcst.rmsse.md)
-  [`MeasureRMSSE`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_measures_fcst.rmsse.md)
+  [`MeasureFcstRMSSE`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_measures_fcst.rmsse.md)
   : Root Mean Squared Scaled Error
 - [`mlr_measures_fcst.wape`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_measures_fcst.wape.md)
-  [`MeasureWAPE`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_measures_fcst.wape.md)
+  [`MeasureFcstWAPE`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_measures_fcst.wape.md)
   : Weighted Absolute Percentage Error
 - [`mlr_measures_fcst.winkler`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_measures_fcst.winkler.md)
-  [`MeasureWinkler`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_measures_fcst.winkler.md)
+  [`MeasureFcstWinkler`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_measures_fcst.winkler.md)
   : Winkler Score
 
 ## Resampling Strategies
@@ -964,13 +964,13 @@ do.call(c, prediction_local)$score(msr("regr.rmse"))
   [`PipeOpFcstSplitKey`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_pipeops_fcst.splitkey.md)
   : Split a Forecast Task into Per-Series Tasks
 - [`mlr_pipeops_fcst.targetboxcox`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_pipeops_fcst.targetboxcox.md)
-  [`PipeOpTargetTrafoBoxCox`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_pipeops_fcst.targetboxcox.md)
+  [`PipeOpFcstTargetBoxCox`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_pipeops_fcst.targetboxcox.md)
   : Box-Cox Transform the Target Variable
 - [`mlr_pipeops_fcst.targetdiff`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_pipeops_fcst.targetdiff.md)
-  [`PipeOpTargetTrafoDifference`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_pipeops_fcst.targetdiff.md)
+  [`PipeOpFcstTargetDiff`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_pipeops_fcst.targetdiff.md)
   : Difference the Target Variable
 - [`mlr_pipeops_fcst.targetscale`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_pipeops_fcst.targetscale.md)
-  [`PipeOpTargetTrafoScale`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_pipeops_fcst.targetscale.md)
+  [`PipeOpFcstTargetScale`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_pipeops_fcst.targetscale.md)
   : Scale the Target Variable
 - [`mlr_pipeops_fcst.tsfeats`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_pipeops_fcst.tsfeats.md)
   [`PipeOpFcstTsfeats`](https://mlr3forecast.mlr-org.com/dev/reference/mlr_pipeops_fcst.tsfeats.md)

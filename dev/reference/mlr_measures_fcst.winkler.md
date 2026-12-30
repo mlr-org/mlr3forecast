@@ -110,15 +110,15 @@ Other Measure:
 
 [`mlr3::Measure`](https://mlr3.mlr-org.com/reference/Measure.html) -\>
 [`mlr3::MeasureRegr`](https://mlr3.mlr-org.com/reference/MeasureRegr.html)
--\> `MeasureWinkler`
+-\> `MeasureFcstWinkler`
 
 ## Methods
 
 ### Public methods
 
-- [`MeasureWinkler$new()`](#method-MeasureWinkler-initialize)
+- [`MeasureFcstWinkler$new()`](#method-MeasureFcstWinkler-initialize)
 
-- [`MeasureWinkler$clone()`](#method-MeasureWinkler-clone)
+- [`MeasureFcstWinkler$clone()`](#method-MeasureFcstWinkler-clone)
 
 Inherited methods
 
@@ -131,24 +131,24 @@ Inherited methods
 
 ------------------------------------------------------------------------
 
-### `MeasureWinkler$new()`
+### `MeasureFcstWinkler$new()`
 
 Creates a new instance of this
 [R6](https://r6.r-lib.org/reference/R6Class.html) class.
 
 #### Usage
 
-    MeasureWinkler$new()
+    MeasureFcstWinkler$new()
 
 ------------------------------------------------------------------------
 
-### `MeasureWinkler$clone()`
+### `MeasureFcstWinkler$clone()`
 
 The objects of this class are cloneable with this method.
 
 #### Usage
 
-    MeasureWinkler$clone(deep = FALSE)
+    MeasureFcstWinkler$clone(deep = FALSE)
 
 #### Arguments
 

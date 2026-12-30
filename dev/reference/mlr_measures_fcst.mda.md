@@ -108,15 +108,15 @@ Other Measure:
 
 [`mlr3::Measure`](https://mlr3.mlr-org.com/reference/Measure.html) -\>
 [`mlr3::MeasureRegr`](https://mlr3.mlr-org.com/reference/MeasureRegr.html)
--\> `MeasureMDA`
+-\> `MeasureFcstMDA`
 
 ## Methods
 
 ### Public methods
 
-- [`MeasureMDA$new()`](#method-MeasureMDA-initialize)
+- [`MeasureFcstMDA$new()`](#method-MeasureFcstMDA-initialize)
 
-- [`MeasureMDA$clone()`](#method-MeasureMDA-clone)
+- [`MeasureFcstMDA$clone()`](#method-MeasureFcstMDA-clone)
 
 Inherited methods
 
@@ -129,24 +129,24 @@ Inherited methods
 
 ------------------------------------------------------------------------
 
-### `MeasureMDA$new()`
+### `MeasureFcstMDA$new()`
 
 Creates a new instance of this
 [R6](https://r6.r-lib.org/reference/R6Class.html) class.
 
 #### Usage
 
-    MeasureMDA$new()
+    MeasureFcstMDA$new()
 
 ------------------------------------------------------------------------
 
-### `MeasureMDA$clone()`
+### `MeasureFcstMDA$clone()`
 
 The objects of this class are cloneable with this method.
 
 #### Usage
 
-    MeasureMDA$clone(deep = FALSE)
+    MeasureFcstMDA$clone(deep = FALSE)
 
 #### Arguments
 

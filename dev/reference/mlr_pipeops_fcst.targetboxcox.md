@@ -108,15 +108,15 @@ transformations.” *Journal of Forecasting*, **12**(1), 37–48.
 [`mlr3pipelines::PipeOp`](https://mlr3pipelines.mlr-org.com/reference/PipeOp.html)
 -\>
 [`mlr3pipelines::PipeOpTargetTrafo`](https://mlr3pipelines.mlr-org.com/reference/PipeOpTargetTrafo.html)
--\> `PipeOpTargetTrafoBoxCox`
+-\> `PipeOpFcstTargetBoxCox`
 
 ## Methods
 
 ### Public methods
 
-- [`PipeOpTargetTrafoBoxCox$new()`](#method-PipeOpTargetTrafoBoxCox-initialize)
+- [`PipeOpFcstTargetBoxCox$new()`](#method-PipeOpFcstTargetBoxCox-initialize)
 
-- [`PipeOpTargetTrafoBoxCox$clone()`](#method-PipeOpTargetTrafoBoxCox-clone)
+- [`PipeOpFcstTargetBoxCox$clone()`](#method-PipeOpFcstTargetBoxCox-clone)
 
 Inherited methods
 
@@ -127,13 +127,13 @@ Inherited methods
 
 ------------------------------------------------------------------------
 
-### `PipeOpTargetTrafoBoxCox$new()`
+### `PipeOpFcstTargetBoxCox$new()`
 
 Initializes a new instance of this Class.
 
 #### Usage
 
-    PipeOpTargetTrafoBoxCox$new(id = "fcst.targetboxcox", param_vals = list())
+    PipeOpFcstTargetBoxCox$new(id = "fcst.targetboxcox", param_vals = list())
 
 #### Arguments
 
@@ -151,13 +151,13 @@ Initializes a new instance of this Class.
 
 ------------------------------------------------------------------------
 
-### `PipeOpTargetTrafoBoxCox$clone()`
+### `PipeOpFcstTargetBoxCox$clone()`
 
 The objects of this class are cloneable with this method.
 
 #### Usage
 
-    PipeOpTargetTrafoBoxCox$clone(deep = FALSE)
+    PipeOpFcstTargetBoxCox$clone(deep = FALSE)
 
 #### Arguments
 

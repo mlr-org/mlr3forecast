@@ -9,6 +9,14 @@
   `LASSO` and `RIDGE` losses, which
   [`smooth::sparma()`](https://rdrr.io/pkg/smooth/man/sparma.html) does
   not implement.
+- BREAKING CHANGE: Several exported R6 classes were renamed to match
+  their dictionary keys, which are unchanged, e.g. `msr("fcst.mase")`
+  still works. The measure classes now start with `MeasureFcst`,
+  e.g. `MeasureFcstMASE` instead of `MeasureMASE`.
+  `PipeOpTargetTrafoBoxCox`, `PipeOpTargetTrafoDifference`, and
+  `PipeOpTargetTrafoScale` are now `PipeOpFcstTargetBoxCox`,
+  `PipeOpFcstTargetDiff`, and `PipeOpFcstTargetScale`, and
+  `LearnerFcstBaggedModel` is now `LearnerFcstBagged`.
 - BREAKING CHANGE: `freq` is now only the step of the time index, a
   calendar string such as `"month"` for a `Date` or `POSIXct` order
   column, a number for a numeric or integer one, or `NULL` to infer it.

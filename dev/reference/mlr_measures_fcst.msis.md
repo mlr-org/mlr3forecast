@@ -163,15 +163,15 @@ Other Measure:
 
 [`mlr3::Measure`](https://mlr3.mlr-org.com/reference/Measure.html) -\>
 [`mlr3::MeasureRegr`](https://mlr3.mlr-org.com/reference/MeasureRegr.html)
--\> `MeasureMSIS`
+-\> `MeasureFcstMSIS`
 
 ## Methods
 
 ### Public methods
 
-- [`MeasureMSIS$new()`](#method-MeasureMSIS-initialize)
+- [`MeasureFcstMSIS$new()`](#method-MeasureFcstMSIS-initialize)
 
-- [`MeasureMSIS$clone()`](#method-MeasureMSIS-clone)
+- [`MeasureFcstMSIS$clone()`](#method-MeasureFcstMSIS-clone)
 
 Inherited methods
 
@@ -184,24 +184,24 @@ Inherited methods
 
 ------------------------------------------------------------------------
 
-### `MeasureMSIS$new()`
+### `MeasureFcstMSIS$new()`
 
 Creates a new instance of this
 [R6](https://r6.r-lib.org/reference/R6Class.html) class.
 
 #### Usage
 
-    MeasureMSIS$new()
+    MeasureFcstMSIS$new()
 
 ------------------------------------------------------------------------
 
-### `MeasureMSIS$clone()`
+### `MeasureFcstMSIS$clone()`
 
 The objects of this class are cloneable with this method.
 
 #### Usage
 
-    MeasureMSIS$clone(deep = FALSE)
+    MeasureFcstMSIS$clone(deep = FALSE)
 
 #### Arguments
 

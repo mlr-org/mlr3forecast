@@ -94,15 +94,15 @@ Other Measure:
 
 [`mlr3::Measure`](https://mlr3.mlr-org.com/reference/Measure.html) -\>
 [`mlr3::MeasureRegr`](https://mlr3.mlr-org.com/reference/MeasureRegr.html)
--\> `MeasureMPE`
+-\> `MeasureFcstMPE`
 
 ## Methods
 
 ### Public methods
 
-- [`MeasureMPE$new()`](#method-MeasureMPE-initialize)
+- [`MeasureFcstMPE$new()`](#method-MeasureFcstMPE-initialize)
 
-- [`MeasureMPE$clone()`](#method-MeasureMPE-clone)
+- [`MeasureFcstMPE$clone()`](#method-MeasureFcstMPE-clone)
 
 Inherited methods
 
@@ -115,24 +115,24 @@ Inherited methods
 
 ------------------------------------------------------------------------
 
-### `MeasureMPE$new()`
+### `MeasureFcstMPE$new()`
 
 Creates a new instance of this
 [R6](https://r6.r-lib.org/reference/R6Class.html) class.
 
 #### Usage
 
-    MeasureMPE$new()
+    MeasureFcstMPE$new()
 
 ------------------------------------------------------------------------
 
-### `MeasureMPE$clone()`
+### `MeasureFcstMPE$clone()`
 
 The objects of this class are cloneable with this method.
 
 #### Usage
 
-    MeasureMPE$clone(deep = FALSE)
+    MeasureFcstMPE$clone(deep = FALSE)
 
 #### Arguments
 

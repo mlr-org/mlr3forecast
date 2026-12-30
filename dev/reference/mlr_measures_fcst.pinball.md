@@ -107,15 +107,15 @@ Other Measure:
 
 [`mlr3::Measure`](https://mlr3.mlr-org.com/reference/Measure.html) -\>
 [`mlr3::MeasureRegr`](https://mlr3.mlr-org.com/reference/MeasureRegr.html)
--\> `MeasurePinball`
+-\> `MeasureFcstPinball`
 
 ## Methods
 
 ### Public methods
 
-- [`MeasurePinball$new()`](#method-MeasurePinball-initialize)
+- [`MeasureFcstPinball$new()`](#method-MeasureFcstPinball-initialize)
 
-- [`MeasurePinball$clone()`](#method-MeasurePinball-clone)
+- [`MeasureFcstPinball$clone()`](#method-MeasureFcstPinball-clone)
 
 Inherited methods
 
@@ -128,24 +128,24 @@ Inherited methods
 
 ------------------------------------------------------------------------
 
-### `MeasurePinball$new()`
+### `MeasureFcstPinball$new()`
 
 Creates a new instance of this
 [R6](https://r6.r-lib.org/reference/R6Class.html) class.
 
 #### Usage
 
-    MeasurePinball$new()
+    MeasureFcstPinball$new()
 
 ------------------------------------------------------------------------
 
-### `MeasurePinball$clone()`
+### `MeasureFcstPinball$clone()`
 
 The objects of this class are cloneable with this method.
 
 #### Usage
 
-    MeasurePinball$clone(deep = FALSE)
+    MeasureFcstPinball$clone(deep = FALSE)
 
 #### Arguments
 

@@ -89,15 +89,15 @@ Other Measure:
 
 [`mlr3::Measure`](https://mlr3.mlr-org.com/reference/Measure.html) -\>
 [`mlr3::MeasureRegr`](https://mlr3.mlr-org.com/reference/MeasureRegr.html)
--\> `MeasureACF1`
+-\> `MeasureFcstACF1`
 
 ## Methods
 
 ### Public methods
 
-- [`MeasureACF1$new()`](#method-MeasureACF1-initialize)
+- [`MeasureFcstACF1$new()`](#method-MeasureFcstACF1-initialize)
 
-- [`MeasureACF1$clone()`](#method-MeasureACF1-clone)
+- [`MeasureFcstACF1$clone()`](#method-MeasureFcstACF1-clone)
 
 Inherited methods
 
@@ -110,24 +110,24 @@ Inherited methods
 
 ------------------------------------------------------------------------
 
-### `MeasureACF1$new()`
+### `MeasureFcstACF1$new()`
 
 Creates a new instance of this
 [R6](https://r6.r-lib.org/reference/R6Class.html) class.
 
 #### Usage
 
-    MeasureACF1$new()
+    MeasureFcstACF1$new()
 
 ------------------------------------------------------------------------
 
-### `MeasureACF1$clone()`
+### `MeasureFcstACF1$clone()`
 
 The objects of this class are cloneable with this method.
 
 #### Usage
 
-    MeasureACF1$clone(deep = FALSE)
+    MeasureFcstACF1$clone(deep = FALSE)
 
 #### Arguments
 

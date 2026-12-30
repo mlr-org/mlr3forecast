@@ -64,7 +64,7 @@ Set lower = 0 to avoid this."><meta property="og:image" content="https://mlr3for
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.svg" class="logo" alt=""><h1>Box-Cox Transform the Target Variable</h1>
-      <small class="dont-index">Source: <a href="https://github.com/mlr-org/mlr3forecast/blob/main/R/PipeOpTargetTrafoBoxCox.R" class="external-link"><code>R/PipeOpTargetTrafoBoxCox.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/mlr-org/mlr3forecast/blob/main/R/PipeOpFcstTargetBoxCox.R" class="external-link"><code>R/PipeOpFcstTargetBoxCox.R</code></a></small>
       <div class="d-none name"><code>mlr_pipeops_fcst.targetboxcox.Rd</code></div>
     </div>
 
@@ -149,24 +149,24 @@ or wrap the forecaster itself with <code>ppl("targettrafo", ...)</code> so all h
     </div>
     <div class="section level2">
     <h2 id="super-classes">Super classes<a class="anchor" aria-label="anchor" href="#super-classes"></a></h2>
-    <p><code><a href="https://mlr3pipelines.mlr-org.com/reference/PipeOp.html" class="external-link">mlr3pipelines::PipeOp</a></code> -&gt; <code><a href="https://mlr3pipelines.mlr-org.com/reference/PipeOpTargetTrafo.html" class="external-link">mlr3pipelines::PipeOpTargetTrafo</a></code> -&gt; <code>PipeOpTargetTrafoBoxCox</code></p>
+    <p><code><a href="https://mlr3pipelines.mlr-org.com/reference/PipeOp.html" class="external-link">mlr3pipelines::PipeOp</a></code> -&gt; <code><a href="https://mlr3pipelines.mlr-org.com/reference/PipeOpTargetTrafo.html" class="external-link">mlr3pipelines::PipeOpTargetTrafo</a></code> -&gt; <code>PipeOpFcstTargetBoxCox</code></p>
     </div>
     <div class="section level2">
     <h2 id="methods">Methods<a class="anchor" aria-label="anchor" href="#methods"></a></h2>
 
 <div class="section">
 <h3 id="public-methods">Public methods<a class="anchor" aria-label="anchor" href="#public-methods"></a></h3>
-<p></p><ul><li><p><a href="#method-PipeOpTargetTrafoBoxCox-initialize"><code>PipeOpTargetTrafoBoxCox$new()</code></a></p></li>
-<li><p><a href="#method-PipeOpTargetTrafoBoxCox-clone"><code>PipeOpTargetTrafoBoxCox$clone()</code></a></p></li>
+<p></p><ul><li><p><a href="#method-PipeOpFcstTargetBoxCox-initialize"><code>PipeOpFcstTargetBoxCox$new()</code></a></p></li>
+<li><p><a href="#method-PipeOpFcstTargetBoxCox-clone"><code>PipeOpFcstTargetBoxCox$clone()</code></a></p></li>
 </ul></div><p><details open><summary>Inherited methods</summary><ul><li><span class="pkg-link" data-pkg="mlr3pipelines" data-topic="PipeOp" data-id="help"><a href="https://mlr3pipelines.mlr-org.com/reference/PipeOp.html#method-help"><code>mlr3pipelines::PipeOp$help()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="mlr3pipelines" data-topic="PipeOp" data-id="predict"><a href="https://mlr3pipelines.mlr-org.com/reference/PipeOp.html#method-predict"><code>mlr3pipelines::PipeOp$predict()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="mlr3pipelines" data-topic="PipeOp" data-id="print"><a href="https://mlr3pipelines.mlr-org.com/reference/PipeOp.html#method-print"><code>mlr3pipelines::PipeOp$print()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="mlr3pipelines" data-topic="PipeOp" data-id="train"><a href="https://mlr3pipelines.mlr-org.com/reference/PipeOp.html#method-train"><code>mlr3pipelines::PipeOp$train()</code></a></span></li>
-</ul></details></p><hr><a id="method-PipeOpTargetTrafoBoxCox-initialize"></a><div class="section">
-<h3 id="pipeoptargettrafoboxcox-new-"><code>PipeOpTargetTrafoBoxCox$new()</code><a class="anchor" aria-label="anchor" href="#pipeoptargettrafoboxcox-new-"></a></h3>
+</ul></details></p><hr><a id="method-PipeOpFcstTargetBoxCox-initialize"></a><div class="section">
+<h3 id="pipeopfcsttargetboxcox-new-"><code>PipeOpFcstTargetBoxCox$new()</code><a class="anchor" aria-label="anchor" href="#pipeopfcsttargetboxcox-new-"></a></h3>
 <p>Initializes a new instance of this Class.</p><div class="section">
 <h4 id="usage">Usage<a class="anchor" aria-label="anchor" href="#usage"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va"><a href="../reference/mlr_pipeops_fcst.targetboxcox.html">PipeOpTargetTrafoBoxCox</a></span><span class="op">$</span><span class="fu">new</span><span class="op">(</span>id <span class="op">=</span> <span class="st">"fcst.targetboxcox"</span>, param_vals <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div><p></p></div>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va"><a href="../reference/mlr_pipeops_fcst.targetboxcox.html">PipeOpFcstTargetBoxCox</a></span><span class="op">$</span><span class="fu">new</span><span class="op">(</span>id <span class="op">=</span> <span class="st">"fcst.targetboxcox"</span>, param_vals <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>id</code></dt>
@@ -184,11 +184,11 @@ otherwise be set during construction. Default <code><a href="https://rdrr.io/r/b
 
 </div>
 
-<p></p><hr><a id="method-PipeOpTargetTrafoBoxCox-clone"></a><div class="section">
-<h3 id="pipeoptargettrafoboxcox-clone-"><code>PipeOpTargetTrafoBoxCox$clone()</code><a class="anchor" aria-label="anchor" href="#pipeoptargettrafoboxcox-clone-"></a></h3>
+<p></p><hr><a id="method-PipeOpFcstTargetBoxCox-clone"></a><div class="section">
+<h3 id="pipeopfcsttargetboxcox-clone-"><code>PipeOpFcstTargetBoxCox$clone()</code><a class="anchor" aria-label="anchor" href="#pipeopfcsttargetboxcox-clone-"></a></h3>
 <p>The objects of this class are cloneable with this method.</p><div class="section">
 <h4 id="usage-1">Usage<a class="anchor" aria-label="anchor" href="#usage-1"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">PipeOpTargetTrafoBoxCox</span><span class="op">$</span><span class="fu">clone</span><span class="op">(</span>deep <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div><p></p></div>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">PipeOpFcstTargetBoxCox</span><span class="op">$</span><span class="fu">clone</span><span class="op">(</span>deep <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments-1">Arguments<a class="anchor" aria-label="anchor" href="#arguments-1"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>deep</code></dt>

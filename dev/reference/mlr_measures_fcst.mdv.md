@@ -104,15 +104,15 @@ Other Measure:
 
 [`mlr3::Measure`](https://mlr3.mlr-org.com/reference/Measure.html) -\>
 [`mlr3::MeasureRegr`](https://mlr3.mlr-org.com/reference/MeasureRegr.html)
--\> `MeasureMDV`
+-\> `MeasureFcstMDV`
 
 ## Methods
 
 ### Public methods
 
-- [`MeasureMDV$new()`](#method-MeasureMDV-initialize)
+- [`MeasureFcstMDV$new()`](#method-MeasureFcstMDV-initialize)
 
-- [`MeasureMDV$clone()`](#method-MeasureMDV-clone)
+- [`MeasureFcstMDV$clone()`](#method-MeasureFcstMDV-clone)
 
 Inherited methods
 
@@ -125,24 +125,24 @@ Inherited methods
 
 ------------------------------------------------------------------------
 
-### `MeasureMDV$new()`
+### `MeasureFcstMDV$new()`
 
 Creates a new instance of this
 [R6](https://r6.r-lib.org/reference/R6Class.html) class.
 
 #### Usage
 
-    MeasureMDV$new()
+    MeasureFcstMDV$new()
 
 ------------------------------------------------------------------------
 
-### `MeasureMDV$clone()`
+### `MeasureFcstMDV$clone()`
 
 The objects of this class are cloneable with this method.
 
 #### Usage
 
-    MeasureMDV$clone(deep = FALSE)
+    MeasureFcstMDV$clone(deep = FALSE)
 
 #### Arguments
 

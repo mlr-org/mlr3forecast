@@ -104,15 +104,15 @@ Other Measure:
 
 [`mlr3::Measure`](https://mlr3.mlr-org.com/reference/Measure.html) -\>
 [`mlr3::MeasureRegr`](https://mlr3.mlr-org.com/reference/MeasureRegr.html)
--\> `MeasureMDPV`
+-\> `MeasureFcstMDPV`
 
 ## Methods
 
 ### Public methods
 
-- [`MeasureMDPV$new()`](#method-MeasureMDPV-initialize)
+- [`MeasureFcstMDPV$new()`](#method-MeasureFcstMDPV-initialize)
 
-- [`MeasureMDPV$clone()`](#method-MeasureMDPV-clone)
+- [`MeasureFcstMDPV$clone()`](#method-MeasureFcstMDPV-clone)
 
 Inherited methods
 
@@ -125,24 +125,24 @@ Inherited methods
 
 ------------------------------------------------------------------------
 
-### `MeasureMDPV$new()`
+### `MeasureFcstMDPV$new()`
 
 Creates a new instance of this
 [R6](https://r6.r-lib.org/reference/R6Class.html) class.
 
 #### Usage
 
-    MeasureMDPV$new()
+    MeasureFcstMDPV$new()
 
 ------------------------------------------------------------------------
 
-### `MeasureMDPV$clone()`
+### `MeasureFcstMDPV$clone()`
 
 The objects of this class are cloneable with this method.
 
 #### Usage
 
-    MeasureMDPV$clone(deep = FALSE)
+    MeasureFcstMDPV$clone(deep = FALSE)
 
 #### Arguments
 

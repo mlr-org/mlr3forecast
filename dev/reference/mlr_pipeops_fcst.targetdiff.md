@@ -38,15 +38,15 @@ response is inverted.
 [`mlr3pipelines::PipeOp`](https://mlr3pipelines.mlr-org.com/reference/PipeOp.html)
 -\>
 [`mlr3pipelines::PipeOpTargetTrafo`](https://mlr3pipelines.mlr-org.com/reference/PipeOpTargetTrafo.html)
--\> `PipeOpTargetTrafoDifference`
+-\> `PipeOpFcstTargetDiff`
 
 ## Methods
 
 ### Public methods
 
-- [`PipeOpTargetTrafoDifference$new()`](#method-PipeOpTargetTrafoDifference-initialize)
+- [`PipeOpFcstTargetDiff$new()`](#method-PipeOpFcstTargetDiff-initialize)
 
-- [`PipeOpTargetTrafoDifference$clone()`](#method-PipeOpTargetTrafoDifference-clone)
+- [`PipeOpFcstTargetDiff$clone()`](#method-PipeOpFcstTargetDiff-clone)
 
 Inherited methods
 
@@ -57,13 +57,13 @@ Inherited methods
 
 ------------------------------------------------------------------------
 
-### `PipeOpTargetTrafoDifference$new()`
+### `PipeOpFcstTargetDiff$new()`
 
 Initializes a new instance of this Class.
 
 #### Usage
 
-    PipeOpTargetTrafoDifference$new(id = "fcst.targetdiff", param_vals = list())
+    PipeOpFcstTargetDiff$new(id = "fcst.targetdiff", param_vals = list())
 
 #### Arguments
 
@@ -81,13 +81,13 @@ Initializes a new instance of this Class.
 
 ------------------------------------------------------------------------
 
-### `PipeOpTargetTrafoDifference$clone()`
+### `PipeOpFcstTargetDiff$clone()`
 
 The objects of this class are cloneable with this method.
 
 #### Usage
 
-    PipeOpTargetTrafoDifference$clone(deep = FALSE)
+    PipeOpFcstTargetDiff$clone(deep = FALSE)
 
 #### Arguments
 

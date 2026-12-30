@@ -171,15 +171,15 @@ Other Learner:
 [`LearnerFcst`](https://mlr3forecast.mlr-org.com/dev/reference/LearnerFcst.md)
 -\>
 [`LearnerFcstForecast`](https://mlr3forecast.mlr-org.com/dev/reference/LearnerFcstForecast.md)
--\> `LearnerFcstBaggedModel`
+-\> `LearnerFcstBagged`
 
 ## Methods
 
 ### Public methods
 
-- [`LearnerFcstBaggedModel$new()`](#method-LearnerFcstBaggedModel-initialize)
+- [`LearnerFcstBagged$new()`](#method-LearnerFcstBagged-initialize)
 
-- [`LearnerFcstBaggedModel$clone()`](#method-LearnerFcstBaggedModel-clone)
+- [`LearnerFcstBagged$clone()`](#method-LearnerFcstBagged-clone)
 
 Inherited methods
 
@@ -198,24 +198,24 @@ Inherited methods
 
 ------------------------------------------------------------------------
 
-### `LearnerFcstBaggedModel$new()`
+### `LearnerFcstBagged$new()`
 
 Creates a new instance of this
 [R6](https://r6.r-lib.org/reference/R6Class.html) class.
 
 #### Usage
 
-    LearnerFcstBaggedModel$new()
+    LearnerFcstBagged$new()
 
 ------------------------------------------------------------------------
 
-### `LearnerFcstBaggedModel$clone()`
+### `LearnerFcstBagged$clone()`
 
 The objects of this class are cloneable with this method.
 
 #### Usage
 
-    LearnerFcstBaggedModel$clone(deep = FALSE)
+    LearnerFcstBagged$clone(deep = FALSE)
 
 #### Arguments
 
@@ -231,7 +231,7 @@ The objects of this class are cloneable with this method.
 learner = lrn("fcst.bagged")
 print(learner)
 #> 
-#> ── <LearnerFcstBaggedModel> (fcst.bagged): Bagged Model ────────────────────────
+#> ── <LearnerFcstBagged> (fcst.bagged): Bagged Model ─────────────────────────────
 #> • Model: -
 #> • Parameters: num=100
 #> • Packages: mlr3, mlr3forecast, and forecast

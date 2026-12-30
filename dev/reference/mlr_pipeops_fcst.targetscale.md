@@ -45,15 +45,15 @@ via `ppl("targettrafo", ...)`, or wrap the forecaster itself with
 [`mlr3pipelines::PipeOp`](https://mlr3pipelines.mlr-org.com/reference/PipeOp.html)
 -\>
 [`mlr3pipelines::PipeOpTargetTrafo`](https://mlr3pipelines.mlr-org.com/reference/PipeOpTargetTrafo.html)
--\> `PipeOpTargetTrafoScale`
+-\> `PipeOpFcstTargetScale`
 
 ## Methods
 
 ### Public methods
 
-- [`PipeOpTargetTrafoScale$new()`](#method-PipeOpTargetTrafoScale-initialize)
+- [`PipeOpFcstTargetScale$new()`](#method-PipeOpFcstTargetScale-initialize)
 
-- [`PipeOpTargetTrafoScale$clone()`](#method-PipeOpTargetTrafoScale-clone)
+- [`PipeOpFcstTargetScale$clone()`](#method-PipeOpFcstTargetScale-clone)
 
 Inherited methods
 
@@ -64,13 +64,13 @@ Inherited methods
 
 ------------------------------------------------------------------------
 
-### `PipeOpTargetTrafoScale$new()`
+### `PipeOpFcstTargetScale$new()`
 
 Initializes a new instance of this Class.
 
 #### Usage
 
-    PipeOpTargetTrafoScale$new(id = "fcst.targetscale", param_vals = list())
+    PipeOpFcstTargetScale$new(id = "fcst.targetscale", param_vals = list())
 
 #### Arguments
 
@@ -88,13 +88,13 @@ Initializes a new instance of this Class.
 
 ------------------------------------------------------------------------
 
-### `PipeOpTargetTrafoScale$clone()`
+### `PipeOpFcstTargetScale$clone()`
 
 The objects of this class are cloneable with this method.
 
 #### Usage
 
-    PipeOpTargetTrafoScale$clone(deep = FALSE)
+    PipeOpFcstTargetScale$clone(deep = FALSE)
 
 #### Arguments
 

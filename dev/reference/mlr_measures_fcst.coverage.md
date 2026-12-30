@@ -98,15 +98,15 @@ Other Measure:
 
 [`mlr3::Measure`](https://mlr3.mlr-org.com/reference/Measure.html) -\>
 [`mlr3::MeasureRegr`](https://mlr3.mlr-org.com/reference/MeasureRegr.html)
--\> `MeasureCoverage`
+-\> `MeasureFcstCoverage`
 
 ## Methods
 
 ### Public methods
 
-- [`MeasureCoverage$new()`](#method-MeasureCoverage-initialize)
+- [`MeasureFcstCoverage$new()`](#method-MeasureFcstCoverage-initialize)
 
-- [`MeasureCoverage$clone()`](#method-MeasureCoverage-clone)
+- [`MeasureFcstCoverage$clone()`](#method-MeasureFcstCoverage-clone)
 
 Inherited methods
 
@@ -119,24 +119,24 @@ Inherited methods
 
 ------------------------------------------------------------------------
 
-### `MeasureCoverage$new()`
+### `MeasureFcstCoverage$new()`
 
 Creates a new instance of this
 [R6](https://r6.r-lib.org/reference/R6Class.html) class.
 
 #### Usage
 
-    MeasureCoverage$new()
+    MeasureFcstCoverage$new()
 
 ------------------------------------------------------------------------
 
-### `MeasureCoverage$clone()`
+### `MeasureFcstCoverage$clone()`
 
 The objects of this class are cloneable with this method.
 
 #### Usage
 
-    MeasureCoverage$clone(deep = FALSE)
+    MeasureFcstCoverage$clone(deep = FALSE)
 
 #### Arguments
 

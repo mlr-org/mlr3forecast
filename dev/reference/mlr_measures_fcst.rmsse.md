@@ -146,15 +146,15 @@ Other Measure:
 
 [`mlr3::Measure`](https://mlr3.mlr-org.com/reference/Measure.html) -\>
 [`mlr3::MeasureRegr`](https://mlr3.mlr-org.com/reference/MeasureRegr.html)
--\> `MeasureRMSSE`
+-\> `MeasureFcstRMSSE`
 
 ## Methods
 
 ### Public methods
 
-- [`MeasureRMSSE$new()`](#method-MeasureRMSSE-initialize)
+- [`MeasureFcstRMSSE$new()`](#method-MeasureFcstRMSSE-initialize)
 
-- [`MeasureRMSSE$clone()`](#method-MeasureRMSSE-clone)
+- [`MeasureFcstRMSSE$clone()`](#method-MeasureFcstRMSSE-clone)
 
 Inherited methods
 
@@ -167,24 +167,24 @@ Inherited methods
 
 ------------------------------------------------------------------------
 
-### `MeasureRMSSE$new()`
+### `MeasureFcstRMSSE$new()`
 
 Creates a new instance of this
 [R6](https://r6.r-lib.org/reference/R6Class.html) class.
 
 #### Usage
 
-    MeasureRMSSE$new()
+    MeasureFcstRMSSE$new()
 
 ------------------------------------------------------------------------
 
-### `MeasureRMSSE$clone()`
+### `MeasureFcstRMSSE$clone()`
 
 The objects of this class are cloneable with this method.
 
 #### Usage
 
-    MeasureRMSSE$clone(deep = FALSE)
+    MeasureFcstRMSSE$clone(deep = FALSE)
 
 #### Arguments
 

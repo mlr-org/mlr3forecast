@@ -95,15 +95,15 @@ Other Measure:
 
 [`mlr3::Measure`](https://mlr3.mlr-org.com/reference/Measure.html) -\>
 [`mlr3::MeasureRegr`](https://mlr3.mlr-org.com/reference/MeasureRegr.html)
--\> `MeasureWAPE`
+-\> `MeasureFcstWAPE`
 
 ## Methods
 
 ### Public methods
 
-- [`MeasureWAPE$new()`](#method-MeasureWAPE-initialize)
+- [`MeasureFcstWAPE$new()`](#method-MeasureFcstWAPE-initialize)
 
-- [`MeasureWAPE$clone()`](#method-MeasureWAPE-clone)
+- [`MeasureFcstWAPE$clone()`](#method-MeasureFcstWAPE-clone)
 
 Inherited methods
 
@@ -116,24 +116,24 @@ Inherited methods
 
 ------------------------------------------------------------------------
 
-### `MeasureWAPE$new()`
+### `MeasureFcstWAPE$new()`
 
 Creates a new instance of this
 [R6](https://r6.r-lib.org/reference/R6Class.html) class.
 
 #### Usage
 
-    MeasureWAPE$new()
+    MeasureFcstWAPE$new()
 
 ------------------------------------------------------------------------
 
-### `MeasureWAPE$clone()`
+### `MeasureFcstWAPE$clone()`
 
 The objects of this class are cloneable with this method.
 
 #### Usage
 
-    MeasureWAPE$clone(deep = FALSE)
+    MeasureFcstWAPE$clone(deep = FALSE)
 
 #### Arguments
 
