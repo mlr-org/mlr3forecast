@@ -145,14 +145,12 @@ autoplot.PredictionFcst = function(object, task = NULL, theme = ggplot2::theme_m
     theme
 }
 
-# draw symmetric quantile pairs (p, 1 - p) as central prediction interval ribbons
 fcst_quantile_ribbon = function(object, fc, order, key) {
   .data = NULL
   quantiles = object$data$quantiles
   if (is.null(quantiles)) {
     return()
   }
-  # parse the column names, since the `probs` attribute does not survive filtering
   probs = as.numeric(sub("^q", "", colnames(quantiles)))
   lower = which(probs < 0.5)
   upper = match(round(1 - probs[lower], 10L), round(probs, 10L))

@@ -63,7 +63,6 @@ PipeOpFcstAvg = R6Class(
       obs_weights = inputs[[1L]]$data$weights
       quantiles = map(inputs, function(x) x$data$quantiles)
       if (every(quantiles, is.null)) {
-        # reuse PipeOpRegrAvg's response/se aggregation, re-wrapped with the shared time index and keys
         prediction = super$weighted_avg_predictions(inputs, weights, row_ids, truth)
         return(PredictionFcst$new(
           row_ids = row_ids,

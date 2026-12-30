@@ -159,7 +159,6 @@ PipeOpTargetTrafoDifference = R6Class(
       } else {
         key_cols = state$key_cols
         target = setdiff(names(tails), key_cols)
-        # regroup prediction rows by series and invert each against its own tail
         ids = data.table(..row_id = prediction$row_ids, ..pos = seq_along(prediction$row_ids))
         dt = predict_phase_state$layout[ids, on = "..row_id"]
         order_cols = setdiff(names(predict_phase_state$layout), c(key_cols, "..row_id"))

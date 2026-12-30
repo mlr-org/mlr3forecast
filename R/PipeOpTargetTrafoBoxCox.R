@@ -169,7 +169,6 @@ PipeOpTargetTrafoBoxCox = R6Class(
         }
       } else {
         key_cols = state$key_cols
-        # recover each prediction row's series and invert it with that series' lambda
         ids = data.table(..row_id = prediction$row_ids, ..pos = seq_along(prediction$row_ids))
         dt = predict_phase_state$layout[ids, on = "..row_id"]
         dt = lambdas[dt, on = key_cols]

@@ -89,7 +89,6 @@ PipeOpFcstUniteKey = R6Class(
             key
           )
         }
-        # rebuild the series identity dropped by fcst.splitkey from the multiplicity names
         extra[[key]] = factor(rep(labels, lengths(map(pdatas, "row_ids"))), levels = labels)
         pdata$extra = extra
         pdata$col_roles$key = key

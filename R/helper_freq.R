@@ -41,7 +41,6 @@ infer_freq = function(order) {
   if (!long && secs %% day == 0 && keeps_local_clock(order)) {
     sprintf("%.0f DSTday", secs / day)
   } else if (long && !anyNA(grid_steps(order, rep.int(1L, length(order)), "month"))) {
-    # calendar-anchored data (constant day-of-month) gets calendar units
     in_largest_unit(round(secs / unit_secs[["month"]]), month_units)
   } else if (long && secs %% day != 0) {
     # neither calendar-anchored nor whole days, magnitude guess
